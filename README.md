@@ -51,6 +51,8 @@ docker compose up --build
 
 ## Database
 
-SQLite database is created automatically at `data/metadata.db` on backend startup
-(`init_db()` in `app/db/connection.py`), applying `app/db/schema.sql`. Safe to delete
-and restart to reset.
+SQLite database is created automatically at `backend/data/metadata.db` on backend
+startup (`init_db()` in `app/db/connection.py`), applying `app/db/schema.sql`. Safe
+to delete and restart to reset. (This is the live runtime DB — separate from the
+top-level `data/synthetic/` and `data/seed/` folders, which hold versioned evaluation
+fixtures, not the app's working database.)
