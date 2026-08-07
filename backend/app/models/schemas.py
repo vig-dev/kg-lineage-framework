@@ -1,0 +1,86 @@
+"""
+Pydantic request/response models.
+Design reference: docs/System_Design_Document.md, Section 5 (API Design — FINAL).
+"""
+from typing import Optional, Literal
+from pydantic import BaseModel
+
+
+class System(BaseModel):
+    id: str
+    name: str
+    type: Optional[str] = None
+    description: Optional[str] = None
+
+
+class Interface(BaseModel):
+    id: str
+    name: str
+    source_system_id: str
+    target_system_id: str
+    protocol: Optional[str] = None
+    description: Optional[str] = None
+
+
+class Field(BaseModel):
+    id: str  # convention: "{system_id}.{field_name}"
+    name: str
+    data_type: Optional[str] = None
+    system_id: str
+    description: Optional[str] = None
+
+
+class Transformation(BaseModel):
+    id: str
+    name: str
+    interface_id: str
+    sequence_order: Optional[int] = None
+    logic_summary: Optional[str] = None
+
+
+class FieldMapping(BaseModel):
+    id: str
+    source_field_id: str
+    target_field_id: str
+    via_transformation_id: str
+    mapping_type: Literal["direct", "derived", "conditional"] = "direct"
+
+
+class Rule(BaseModel):
+    id: str
+    name: Optional[str] = None
+    condition_expr: Optional[str] = None
+    action_expr: Optional[str] = None
+    transformation_id: str
+
+
+class IngestResult(BaseModel):
+    inserted: int
+    updated: int
+
+
+class GraphBuildResult(BaseModel):
+    node_count: int
+    edge_count: int
+    build_time_ms: float
+
+
+class LineageResult(BaseModel):
+    field_id: str
+    path: list[str]  # origin-first order
+
+
+class ImpactResult(BaseModel):
+    field_id: str
+    impacted: list[str]
+
+
+class RCARequest(BaseModel):
+    field_id: str
+    run_id: str
+
+
+class RCAResult(BaseModel):
+    divergence_at: Optional[str] = None
+    rule: Optional[dict] = None
+    path_values: list[dict] = []
