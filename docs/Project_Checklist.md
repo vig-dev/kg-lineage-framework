@@ -4,11 +4,11 @@ Work top to bottom. Each phase assumes the previous one is functionally done —
 
 ---
 
-## Phase 0 — Design Finalization ✅ (pending one action item)
+## Phase 0 — Design Finalization ✅
 
 - [x] Confirm final node types and properties (System, Interface, Field, Transformation, Rule, RuntimeValue)
 - [x] Confirm final relationship types and their properties
-- [ ] **Get supervisor sign-off on the `RuntimeValue` node addition** — draft note ready in System_Design_Document.md Section 2.1; send it, don't just proceed silently
+- [x] Get supervisor sign-off on the `RuntimeValue` node addition
 - [x] Finalize SQLite DDL (all tables, foreign keys, constraints, indexes)
 - [x] Finalize API endpoint list and request/response shapes
 - [x] Decide graph persistence strategy — in-memory, rebuilt on explicit `/graph/build` call, no disk caching
@@ -19,26 +19,27 @@ Work top to bottom. Each phase assumes the previous one is functionally done —
 
 ## Phase 1 — Repository & Environment Setup
 
-- [ ] Create repo with structure: `backend/`, `frontend/`, `data/`, `docs/`
-- [ ] Set up Python virtual environment, `requirements.txt` (FastAPI, NetworkX, SQLite driver, pytest)
-- [ ] Set up FastAPI app skeleton (`main.py`, empty routers)
-- [ ] Set up SQLite database file and apply DDL from design doc
-- [ ] Set up pytest scaffold with a trivial passing test (confirms test runner works)
-- [ ] Set up Docker Compose skeleton (even if empty services for now)
-- [ ] Initialize frontend scaffold (React app, React Flow dependency installed)
-- [ ] Commit initial scaffold, tag as `v0.1-scaffold`
+- [x] Create repo with structure: `backend/`, `frontend/`, `data/`, `docs/`
+- [x] Set up a project-local Python virtual environment and install dependencies
+- [x] Set up FastAPI app skeleton (`main.py`, empty routers)
+- [x] Set up SQLite database file and apply DDL from design doc
+- [x] Set up pytest scaffold with a trivial passing test (confirms test runner works)
+- [x] Set up Docker Compose skeleton (frontend Dockerfile still required before it runs)
+- [x] Initialize frontend scaffold (React app, React Flow dependency installed)
+- [x] Commit initial scaffold, tag as `v0.1-scaffold`
 
 ## Phase 2 — Metadata Ingestion Layer
 
-- [ ] Write Pydantic models for each metadata entity (System, Interface, Field, Mapping, Transformation, Rule)
-- [ ] Implement `POST /metadata/systems` (insert into SQLite)
-- [ ] Implement `POST /metadata/interfaces`
-- [ ] Implement `POST /metadata/fields`
-- [ ] Implement `POST /metadata/mappings`
-- [ ] Implement `POST /metadata/transformations`
-- [ ] Implement `POST /metadata/rules`
+- [x] Write Pydantic models for each metadata entity (System, Interface, Field, Mapping, Transformation, Rule, RuntimeValue)
+- [x] Implement `POST /metadata/systems` (insert into SQLite)
+- [x] Implement `POST /metadata/interfaces`
+- [x] Implement `POST /metadata/fields`
+- [x] Implement `POST /metadata/mappings`
+- [x] Implement `POST /metadata/transformations`
+- [x] Implement `POST /metadata/rules`
+- [x] Implement `POST /metadata/runtime-values` (one expected and one actual value per field/run)
 - [ ] Write unit tests for each ingestion endpoint (valid input, missing FK, duplicate ID)
-- [ ] Hand-author a small 3-system seed JSON file (matches your worked CRM → SAP example)
+- [ ] Hand-author a small telecom seed JSON file (CRM → ESB → billing example)
 - [ ] Validate: load the seed file through all endpoints, confirm rows land correctly in SQLite
 
 ## Phase 3 — Synthetic Dataset Generator
@@ -54,10 +55,10 @@ Work top to bottom. Each phase assumes the previous one is functionally done —
 
 ## Phase 4 — Knowledge Graph Builder
 
-- [ ] Implement `graph_builder.py`: read all SQLite tables, construct NetworkX `DiGraph`
+- [x] Implement `graph_builder.py`: read all SQLite tables, construct NetworkX `DiGraph`
 - [ ] Implement node creation with type-prefixed IDs (`system:`, `field:`, etc.) and attributes
-- [ ] Implement edge creation for all relationship types with `rel` attribute
-- [ ] Implement `POST /graph/build` endpoint that triggers construction and reports node/edge counts
+- [x] Implement edge creation for all relationship types with `rel` attribute
+- [x] Implement `POST /graph/build` endpoint that triggers construction and reports node/edge counts
 - [ ] Write unit test: build graph from small seed data, assert expected node/edge counts
 - [ ] Write unit test: verify a known field-to-field path exists via `nx.has_path`
 - [ ] Decide and implement caching (in-memory singleton, or pickle-to-disk keyed by data version)
@@ -65,7 +66,7 @@ Work top to bottom. Each phase assumes the previous one is functionally done —
 ## Phase 5 — Lineage Engine
 
 - [ ] Implement `lineage(graph, field_id)` — reverse traversal, filtered to Field nodes
-- [ ] Implement `GET /lineage/{field_id}` endpoint
+- [x] Implement `GET /lineage/{field_id}` endpoint
 - [ ] Unit test against small dataset: known field → expected origin chain
 - [ ] Edge case test: field with no upstream mapping (should return empty/itself)
 - [ ] Edge case test: field with multiple upstream sources (if your model allows fan-in)
@@ -73,18 +74,18 @@ Work top to bottom. Each phase assumes the previous one is functionally done —
 ## Phase 6 — Impact Engine
 
 - [ ] Implement `impact(graph, field_id)` — forward traversal via `nx.descendants`, filtered to Field nodes
-- [ ] Implement `GET /impact/{field_id}` endpoint
+- [x] Implement `GET /impact/{field_id}` endpoint
 - [ ] Unit test against small dataset: known field → expected downstream set
 - [ ] Edge case test: field with no downstream mappings (leaf field)
 - [ ] Edge case test: field with fan-out to multiple systems
 
 ## Phase 7 — Root Cause Engine
 
-- [ ] Implement runtime value lookup by `field_id` + `run_id`
-- [ ] Implement `root_cause(graph, field_id, run_id)` — ordered lineage walk + value comparison
-- [ ] Implement divergence detection (first index where value changes)
-- [ ] Implement mapping from divergence point → responsible Transformation → Rule
-- [ ] Implement `POST /rca` endpoint
+- [x] Implement runtime value lookup by `field_id` + `run_id`
+- [ ] Implement `root_cause(graph, field_id, run_id)` — ordered lineage walk + expected/actual comparison
+- [ ] Implement divergence detection (first field where actual differs from expected)
+- [x] Implement mapping from divergence point → responsible Transformation → Rule
+- [x] Implement `POST /rca` endpoint
 - [ ] Unit test: reproduce the CRM.customerTier → Silver example from North Star, confirm correct rule identified
 - [ ] Edge case test: no divergence found (values consistent end-to-end)
 - [ ] Edge case test: missing runtime value for a node in the path

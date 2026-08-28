@@ -17,6 +17,37 @@ import networkx as nx
 
 
 def build_graph(conn) -> nx.DiGraph:
-    """Read all metadata tables from the given SQLite connection and construct
-    the knowledge graph. Not yet implemented — Phase 4."""
-    raise NotImplementedError("Graph construction is implemented in Phase 4")
+    """Read the metadata repository into a typed directed graph."""
+    graph = nx.DiGraph()
+
+    for row in conn.execute("SELECT * FROM systems"):
+        attrs = dict(row)
+        attrs["system_type"] = attrs.pop("type")
+        graph.add_node(row["id"], type="System", **attrs)
+    for row in conn.execute("SELECT * FROM interfaces"):
+        attrs = dict(row)
+        graph.add_node(row["id"], type="Interface", **attrs)
+    for row in conn.execute("SELECT * FROM interface_participants"):
+        graph.add_edge(
+            row["system_id"], row["interface_id"], rel="SYSTEM_PARTICIPATES_IN_INTERFACE",
+            role=row["role"],
+        )
+    for row in conn.execute("SELECT * FROM fields"):
+        graph.add_node(row["id"], type="Field", **dict(row))
+        graph.add_edge(row["system_id"], row["id"], rel="SYSTEM_HAS_FIELD")
+    for row in conn.execute("SELECT * FROM transformations"):
+        graph.add_node(row["id"], type="Transformation", **dict(row))
+        graph.add_edge(row["interface_id"], row["id"], rel="INTERFACE_HAS_TRANSFORMATION")
+    for row in conn.execute("SELECT * FROM field_mappings"):
+        graph.add_edge(
+            row["source_field_id"], row["target_field_id"], rel="FIELD_MAPS_TO_FIELD",
+            mapping_id=row["id"], mapping_type=row["mapping_type"],
+            via_transformation_id=row["via_transformation_id"],
+        )
+    for row in conn.execute("SELECT * FROM rules"):
+        graph.add_node(row["id"], type="Rule", **dict(row))
+        graph.add_edge(row["transformation_id"], row["id"], rel="TRANSFORMATION_USES_RULE")
+    for row in conn.execute("SELECT * FROM runtime_values"):
+        graph.add_node(row["id"], type="RuntimeValue", **dict(row))
+        graph.add_edge(row["field_id"], row["id"], rel="FIELD_HAS_RUNTIME_VALUE", run_id=row["run_id"])
+    return graph

@@ -11,15 +11,54 @@ import networkx as nx
 
 
 def lineage(graph: nx.DiGraph, field_id: str) -> list[str]:
-    """Reverse traversal along FIELD_MAPS_TO_FIELD edges. Phase 5."""
-    raise NotImplementedError("Lineage engine is implemented in Phase 5")
+    """Return an origin-first upstream chain, excluding ``field_id`` itself."""
+    path: list[str] = []
+    current = field_id
+    while True:
+        upstream = sorted(
+            node for node in graph.predecessors(current)
+            if graph.edges[node, current].get("rel") == "FIELD_MAPS_TO_FIELD"
+        )
+        if not upstream:
+            return list(reversed(path))
+        current = upstream[0]
+        path.append(current)
 
 
 def impact(graph: nx.DiGraph, field_id: str) -> list[str]:
-    """Forward traversal along FIELD_MAPS_TO_FIELD edges. Phase 6."""
-    raise NotImplementedError("Impact engine is implemented in Phase 6")
+    """Return all downstream Field nodes reachable through field mappings."""
+    mapping_graph = nx.DiGraph(
+        (source, target)
+        for source, target, attrs in graph.edges(data=True)
+        if attrs.get("rel") == "FIELD_MAPS_TO_FIELD"
+    )
+    return sorted(nx.descendants(mapping_graph, field_id)) if field_id in mapping_graph else []
 
 
 def root_cause(graph: nx.DiGraph, field_id: str, run_id: str) -> dict:
-    """Lineage walk + runtime value comparison to find first divergence. Phase 7."""
-    raise NotImplementedError("Root cause engine is implemented in Phase 7")
+    """Find the first expected/actual mismatch on the field's lineage path."""
+    path = lineage(graph, field_id) + [field_id]
+    path_values: list[dict] = []
+    for current in path:
+        observations = [
+            graph.nodes[node] for node in graph.successors(current)
+            if graph.edges[current, node].get("rel") == "FIELD_HAS_RUNTIME_VALUE"
+            and graph.nodes[node].get("run_id") == run_id
+        ]
+        expected = next((item.get("value") for item in observations if bool(item.get("is_expected"))), None)
+        actual = next((item.get("value") for item in observations if not bool(item.get("is_expected"))), None)
+        if len(observations) != 2:
+            raise ValueError(f"Expected one expected and one actual runtime value for {current!r} in run {run_id!r}")
+        path_values.append({"field_id": current, "expected": expected, "actual": actual})
+        if actual != expected:
+            if current == path[0]:
+                return {"divergence_at": None, "rule": None, "path_values": path_values}
+            predecessor = path[path.index(current) - 1]
+            transformation_id = graph.edges[predecessor, current]["via_transformation_id"]
+            rule = next(
+                (dict(graph.nodes[node]) for node in graph.successors(transformation_id)
+                 if graph.edges[transformation_id, node].get("rel") == "TRANSFORMATION_USES_RULE"),
+                None,
+            )
+            return {"divergence_at": transformation_id, "rule": rule, "path_values": path_values}
+    return {"divergence_at": None, "rule": None, "path_values": path_values}

@@ -11,13 +11,17 @@ CREATE TABLE IF NOT EXISTS systems (
 CREATE TABLE IF NOT EXISTS interfaces (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    source_system_id TEXT NOT NULL REFERENCES systems(id),
-    target_system_id TEXT NOT NULL REFERENCES systems(id),
     protocol TEXT,
     description TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_interfaces_source ON interfaces(source_system_id);
-CREATE INDEX IF NOT EXISTS idx_interfaces_target ON interfaces(target_system_id);
+
+CREATE TABLE IF NOT EXISTS interface_participants (
+    interface_id TEXT NOT NULL REFERENCES interfaces(id),
+    system_id TEXT NOT NULL REFERENCES systems(id),
+    role TEXT NOT NULL CHECK(role IN ('source', 'middleware', 'target')),
+    PRIMARY KEY (interface_id, system_id, role)
+);
+CREATE INDEX IF NOT EXISTS idx_participants_system ON interface_participants(system_id);
 
 CREATE TABLE IF NOT EXISTS fields (
     id TEXT PRIMARY KEY,              -- "{system_id}.{field_name}"
@@ -66,3 +70,5 @@ CREATE TABLE IF NOT EXISTS runtime_values (
     is_expected BOOLEAN DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_runtime_field_run ON runtime_values(field_id, run_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_runtime_value_kind
+    ON runtime_values(field_id, run_id, is_expected);

@@ -1,0 +1,51 @@
+{
+  "systems": [
+    {"id":"CCARE","name":"Customer Care","type":"source","description":"Legacy customer-care application"},
+    {"id":"CMOB","name":"Customer Mobile App","type":"source","description":"Self-service mobile channel"},
+    {"id":"ESB","name":"Integration ESB","type":"hub","description":"Legacy enterprise service bus"},
+    {"id":"BILLING","name":"Billing Platform","type":"target","description":"Postpaid billing and rating application"},
+    {"id":"ORDERMGMT","name":"Order Management","type":"target","description":"Order fulfilment application"}
+  ],
+  "interfaces": [
+    {"id":"INT_01","name":"Customer Profile Synchronisation","protocol":"SOAP over JMS","description":"Legacy interface design document: Customer Care publishes profile changes through the ESB to Billing.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"BILLING","role":"target"}]},
+    {"id":"INT_02","name":"Customer Order Submission","protocol":"REST to ESB / JMS fan-out","description":"Legacy mapping sheet: Customer Care and Mobile App submit orders through the ESB to Order Management and Billing.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"CMOB","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"ORDERMGMT","role":"target"},{"system_id":"BILLING","role":"target"}]}
+  ],
+  "fields": [
+    {"id":"CCARE.customerCategory","name":"customerCategory","data_type":"string","system_id":"CCARE"},
+    {"id":"ESB.customerCategory","name":"customerCategory","data_type":"string","system_id":"ESB"},
+    {"id":"BILLING.billingSegment","name":"billingSegment","data_type":"string","system_id":"BILLING"},
+    {"id":"CCARE.orderReference","name":"orderReference","data_type":"string","system_id":"CCARE"},
+    {"id":"CMOB.orderReference","name":"orderReference","data_type":"string","system_id":"CMOB"},
+    {"id":"ESB.orderReference","name":"orderReference","data_type":"string","system_id":"ESB"},
+    {"id":"ORDERMGMT.orderReference","name":"orderReference","data_type":"string","system_id":"ORDERMGMT"},
+    {"id":"BILLING.orderReference","name":"orderReference","data_type":"string","system_id":"BILLING"}
+  ],
+  "transformations": [
+    {"id":"NormalizeCustomerCategory","name":"Normalize Customer Category","interface_id":"INT_01","sequence_order":1,"logic_summary":"Map VIP to PREMIUM before publishing to Billing"},
+    {"id":"AssignBillingSegment","name":"Assign Billing Segment","interface_id":"INT_01","sequence_order":2,"logic_summary":"Assign segment from normalized category"},
+    {"id":"MapCareOrderReference","name":"Map Care Order Reference","interface_id":"INT_02","sequence_order":1,"logic_summary":"Copy Customer Care order reference to canonical ESB field"},
+    {"id":"MapMobileOrderReference","name":"Map Mobile Order Reference","interface_id":"INT_02","sequence_order":2,"logic_summary":"Copy Mobile App order reference to canonical ESB field"},
+    {"id":"FanOutOrderToOrderManagement","name":"Fan-out to Order Management","interface_id":"INT_02","sequence_order":3,"logic_summary":"Publish canonical order reference to Order Management"},
+    {"id":"FanOutOrderToBilling","name":"Fan-out to Billing","interface_id":"INT_02","sequence_order":4,"logic_summary":"Publish canonical order reference to Billing"}
+  ],
+  "mappings": [
+    {"id":"map-001","source_field_id":"CCARE.customerCategory","target_field_id":"ESB.customerCategory","via_transformation_id":"NormalizeCustomerCategory","mapping_type":"derived"},
+    {"id":"map-002","source_field_id":"ESB.customerCategory","target_field_id":"BILLING.billingSegment","via_transformation_id":"AssignBillingSegment","mapping_type":"conditional"},
+    {"id":"map-003","source_field_id":"CCARE.orderReference","target_field_id":"ESB.orderReference","via_transformation_id":"MapCareOrderReference","mapping_type":"direct"},
+    {"id":"map-004","source_field_id":"CMOB.orderReference","target_field_id":"ESB.orderReference","via_transformation_id":"MapMobileOrderReference","mapping_type":"direct"},
+    {"id":"map-005","source_field_id":"ESB.orderReference","target_field_id":"ORDERMGMT.orderReference","via_transformation_id":"FanOutOrderToOrderManagement","mapping_type":"direct"},
+    {"id":"map-006","source_field_id":"ESB.orderReference","target_field_id":"BILLING.orderReference","via_transformation_id":"FanOutOrderToBilling","mapping_type":"direct"}
+  ],
+  "rules": [
+    {"id":"rule-normalize-category","name":"VIP category normalization","condition_expr":"customerCategory == 'VIP'","action_expr":"customerCategory = 'PREMIUM'","transformation_id":"NormalizeCustomerCategory"},
+    {"id":"rule-assign-segment","name":"Premium billing segment","condition_expr":"customerCategory == 'PREMIUM'","action_expr":"billingSegment = 'PREMIUM_POSTPAID'","transformation_id":"AssignBillingSegment"}
+  ],
+  "runtime_values": [
+    {"id":"rv-001","field_id":"CCARE.customerCategory","run_id":"telecom-run-001","value":"VIP","is_expected":true},
+    {"id":"rv-002","field_id":"CCARE.customerCategory","run_id":"telecom-run-001","value":"VIP","is_expected":false},
+    {"id":"rv-003","field_id":"ESB.customerCategory","run_id":"telecom-run-001","value":"PREMIUM","is_expected":true},
+    {"id":"rv-004","field_id":"ESB.customerCategory","run_id":"telecom-run-001","value":"STANDARD","is_expected":false},
+    {"id":"rv-005","field_id":"BILLING.billingSegment","run_id":"telecom-run-001","value":"PREMIUM_POSTPAID","is_expected":true},
+    {"id":"rv-006","field_id":"BILLING.billingSegment","run_id":"telecom-run-001","value":"STANDARD_POSTPAID","is_expected":false}
+  ]
+}

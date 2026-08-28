@@ -13,13 +13,17 @@ class System(BaseModel):
     description: Optional[str] = None
 
 
+class InterfaceParticipant(BaseModel):
+    system_id: str
+    role: Literal["source", "middleware", "target"]
+
+
 class Interface(BaseModel):
     id: str
     name: str
-    source_system_id: str
-    target_system_id: str
     protocol: Optional[str] = None
     description: Optional[str] = None
+    participants: list[InterfaceParticipant]
 
 
 class Field(BaseModel):
@@ -52,6 +56,15 @@ class Rule(BaseModel):
     condition_expr: Optional[str] = None
     action_expr: Optional[str] = None
     transformation_id: str
+
+
+class RuntimeValue(BaseModel):
+    id: str
+    field_id: str
+    run_id: str
+    value: str | None = None
+    timestamp: str | None = None
+    is_expected: bool = False
 
 
 class IngestResult(BaseModel):

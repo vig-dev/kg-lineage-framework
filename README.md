@@ -1,58 +1,111 @@
 # Knowledge Graph-Based Framework for Lineage, Impact Analysis and Root Cause Identification
 
-BITS Pilani WILP MTech Dissertation project. See `docs/System_Design_Document.md` for
-the full design reference and `docs/Project_Checklist.md` for the sequenced task list.
+BITS Pilani WILP MTech Dissertation project. The implementation demonstrates how
+legacy telecom ESB artefacts can be represented as a knowledge graph and queried for
+data lineage, impact analysis, and root-cause analysis (RCA).
 
-Current status: **Phase 1 — repository scaffold complete.** All endpoints and engines
-are stubs (`NotImplementedError`) until their respective phases in the checklist.
+Current status: **backend MVP implemented.** It includes metadata ingestion,
+knowledge-graph construction, lineage, impact analysis, and expected-versus-actual RCA
+for a small telecom + ESB demonstration dataset.
 
 ## Structure
 
 ```
-backend/    FastAPI service — metadata ingestion, graph construction, analysis engines
+backend/    FastAPI service: metadata ingestion, graph construction, analysis engines
 frontend/   React + React Flow visualization
-data/       Synthetic evaluation datasets and seed data
-docs/       Design doc and checklist (source of truth for all decisions)
+data/       Versioned telecom seed data and future synthetic evaluation datasets
+docs/       System design and project checklist
 ```
 
-## Backend setup
+## Demonstration: Docker only
+
+Prerequisite: install and start Docker Desktop. You do not need a local Python virtual
+environment, Node.js installation, or separate backend/frontend commands.
+
+From the repository root, run this single command:
 
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --app-dir .
+docker-compose up --build
 ```
 
-Visit `http://localhost:8000/docs` for the interactive OpenAPI/Swagger UI.
-Visit `http://localhost:8000/health` to confirm it's running.
+Keep that terminal open while demonstrating. Docker starts both services:
 
-Run tests:
-```bash
-pytest tests -v
-```
+- Frontend: `http://localhost:5173`
+- Backend health check: `http://localhost:8000/health`
+- Interactive API demonstration: `http://localhost:8000/docs`
 
-## Frontend setup
+## Stop the demonstration safely
+
+First, stop the live logs and services with `Ctrl+C` in the terminal running Compose.
+Then remove the stopped containers and network:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+docker-compose down
 ```
 
-Visit `http://localhost:5173`.
+This preserves `backend/data/metadata.db`, so the loaded demonstration data remains
+available for the next run. Do **not** use `docker-compose down -v` unless you
+intentionally want to delete Docker-managed volumes. To reset this project's demo data,
+stop Docker first and delete `backend/data/metadata.db` manually.
 
-## Docker (both services)
+## API demonstration flow
 
-```bash
-docker compose up --build
-```
+The versioned telecom artefact is [data/seed/telecom_esb.json](data/seed/telecom_esb.json).
+It models two legacy ESB interfaces:
+
+- `INT_01`: `CCARE -> ESB -> BILLING`
+- `INT_02`: `[CCARE, CMOB] -> ESB -> [ORDERMGMT, BILLING]`
+
+## Swagger UI demonstration script
+
+Open `http://localhost:8000/docs`. For each endpoint, select **Try it out**, paste the
+matching JSON array from the seed file, then select **Execute**. Use this sequence:
+
+1. `GET /health` — expect `{"status": "ok"}`.
+2. `POST /metadata/systems` — load `systems` from the seed. On a new database, expect `inserted: 5`.
+3. `POST /metadata/interfaces` — load `interfaces`. Explain that `INT_01` is a linear interface and `INT_02` has two sources and two targets.
+4. `POST /metadata/fields` — load `fields`.
+5. `POST /metadata/transformations` — load `transformations`.
+6. `POST /metadata/mappings` — load `mappings`.
+7. `POST /metadata/rules` — load `rules`.
+8. `POST /metadata/runtime-values` — load `runtime_values`.
+9. `POST /graph/build` — expect a non-zero node and edge count; the current seed produces `29` nodes and `36` edges.
+10. `GET /graph/export` — optionally show the typed graph nodes and relationships returned to the frontend.
+
+### Core capability checks
+
+1. **Data lineage** — run `GET /lineage/BILLING.billingSegment`.
+   Expect the upstream path `CCARE.customerCategory → ESB.customerCategory`.
+
+2. **Impact analysis** — run `GET /impact/CCARE.customerCategory`.
+   Expect `ESB.customerCategory` and `BILLING.billingSegment` as impacted fields.
+
+3. **Multi-target impact** — run `GET /impact/ESB.orderReference`.
+   Expect both `ORDERMGMT.orderReference` and `BILLING.orderReference`, demonstrating the `INT_02` fan-out.
+
+4. **Root-cause analysis** — run `POST /rca` with:
+
+   ```json
+   {"field_id": "BILLING.billingSegment", "run_id": "telecom-run-001"}
+   ```
+
+   Expect `divergence_at: "NormalizeCustomerCategory"` and the rule
+   `rule-normalize-category`. Explain that the expected ESB category is `PREMIUM`, but
+   its actual runtime value is `STANDARD`; RCA therefore attributes the first mismatch
+   to the normalization transformation.
+
+If you repeat an ingestion request, it should report `updated` records rather than
+creating duplicates. This demonstrates idempotent metadata loading, which is useful
+when importing revised legacy artefacts.
 
 ## Database
 
-SQLite database is created automatically at `backend/data/metadata.db` on backend
-startup (`init_db()` in `app/db/connection.py`), applying `app/db/schema.sql`. Safe
-to delete and restart to reset. (This is the live runtime DB — separate from the
-top-level `data/synthetic/` and `data/seed/` folders, which hold versioned evaluation
-fixtures, not the app's working database.)
+SQLite is created automatically at `backend/data/metadata.db` on backend startup. It
+persists between Docker runs through the `backend/data` volume. Delete it only when you
+intend to reset the demo. The live runtime database is separate from the versioned
+fixtures under `data/seed/` and `data/synthetic/`.
+
+## Design references
+
+- [System design](docs/System_Design_Document.md)
+- [Project checklist](docs/Project_Checklist.md)

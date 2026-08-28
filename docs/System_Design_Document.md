@@ -21,7 +21,7 @@ Status: Draft v1 — companion to Project North Star. Treat this as the authorit
 | Node Type | Key Properties | ID Convention | Notes |
 |---|---|---|---|
 | `System` | `id`, `name`, `type` (source/target/hub, descriptive only), `description` | short code, e.g. `CRM`, `SAP` | |
-| `Interface` | `id`, `name`, `source_system_id`, `target_system_id`, `protocol`, `description` | descriptive name, e.g. `CustomerSync` | |
+| `Interface` | `id`, `name`, `protocol`, `description`, `participants[]` | descriptive name, e.g. `INT_01` | Participants model legacy source, middleware, and target applications; each role may occur more than once. |
 | `Field` | `id`, `name`, `data_type`, `system_id`, `description` | `{system_id}.{field_name}`, e.g. `CRM.customerTier` | **Belongs to a System, not an Interface** — see correction below |
 | `Transformation` | `id`, `name`, `interface_id`, `sequence_order`, `logic_summary` | e.g. `MapCustomer` | |
 | `Rule` | `id`, `name`, `condition_expr`, `action_expr`, `transformation_id` | e.g. `Rule17` | |
@@ -35,8 +35,7 @@ Status: Draft v1 — companion to Project North Star. Treat this as the authorit
 
 | Relationship | From → To | Properties |
 |---|---|---|
-| `SYSTEM_HAS_INTERFACE` | System → Interface | edge exists when System is the interface's source |
-| `INTERFACE_TARGETS_SYSTEM` | Interface → System | edge to the interface's target system |
+| `SYSTEM_PARTICIPATES_IN_INTERFACE` | System → Interface | `role` (`source`/`middleware`/`target`) |
 | `INTERFACE_HAS_TRANSFORMATION` | Interface → Transformation | — |
 | `FIELD_MAPS_TO_FIELD` | Field → Field | `mapping_type` (direct/derived/conditional), `via_transformation_id` |
 | `TRANSFORMATION_USES_RULE` | Transformation → Rule | — |
@@ -58,7 +57,8 @@ Use this to sanity-check cardinalities before coding the SQLite schema.
 
 ```mermaid
 erDiagram
-  SYSTEM ||--o{ INTERFACE : "source of"
+  SYSTEM ||--o{ INTERFACE_PARTICIPANT : participates_in
+  INTERFACE ||--o{ INTERFACE_PARTICIPANT : has
   SYSTEM ||--o{ FIELD : owns
   INTERFACE ||--o{ TRANSFORMATION : has
   TRANSFORMATION ||--o{ RULE : uses
@@ -74,8 +74,12 @@ erDiagram
   INTERFACE {
     string id PK
     string name
-    string source_system_id FK
-    string target_system_id FK
+    string protocol
+  }
+  INTERFACE_PARTICIPANT {
+    string interface_id FK
+    string system_id FK
+    string role
   }
   FIELD {
     string id PK
@@ -126,13 +130,17 @@ CREATE TABLE systems (
 CREATE TABLE interfaces (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    source_system_id TEXT NOT NULL REFERENCES systems(id),
-    target_system_id TEXT NOT NULL REFERENCES systems(id),
     protocol TEXT,
     description TEXT
 );
-CREATE INDEX idx_interfaces_source ON interfaces(source_system_id);
-CREATE INDEX idx_interfaces_target ON interfaces(target_system_id);
+
+CREATE TABLE interface_participants (
+    interface_id TEXT NOT NULL REFERENCES interfaces(id),
+    system_id TEXT NOT NULL REFERENCES systems(id),
+    role TEXT NOT NULL CHECK(role IN ('source','middleware','target')),
+    PRIMARY KEY (interface_id, system_id, role)
+);
+CREATE INDEX idx_participants_system ON interface_participants(system_id);
 
 CREATE TABLE fields (
     id TEXT PRIMARY KEY,              -- "{system_id}.{field_name}"
@@ -181,6 +189,7 @@ CREATE TABLE runtime_values (
     is_expected BOOLEAN DEFAULT 0
 );
 CREATE INDEX idx_runtime_field_run ON runtime_values(field_id, run_id);
+CREATE UNIQUE INDEX idx_runtime_value_kind ON runtime_values(field_id, run_id, is_expected);
 ```
 
 **What changed from the draft:** `fields.owning_interface_id` + `role` → replaced with `fields.system_id` (see Section 2.1 correction). `transformation_fields` junction table dropped — a transformation's input/output fields are now derivable directly from `field_mappings.via_transformation_id`. Foreign keys are `NOT NULL` where the relationship is mandatory (an interface always has two systems, a mapping always has a transformation). Indexes added on every FK used in traversal-adjacent queries, since lineage/impact/RCA will hit these constantly.
@@ -204,11 +213,12 @@ All `/metadata/*` endpoints accept a JSON array of objects matching the correspo
 | Method | Endpoint | Request body | Response |
 |---|---|---|---|
 | POST | `/metadata/systems` | `[{id, name, type?, description?}]` | `{inserted, updated}` |
-| POST | `/metadata/interfaces` | `[{id, name, source_system_id, target_system_id, protocol?, description?}]` | `{inserted, updated}` |
+| POST | `/metadata/interfaces` | `[{id, name, protocol?, description?, participants: [{system_id, role}]}]` | `{inserted, updated}` |
 | POST | `/metadata/fields` | `[{id, name, data_type?, system_id, description?}]` | `{inserted, updated}` |
 | POST | `/metadata/transformations` | `[{id, name, interface_id, sequence_order?, logic_summary?}]` | `{inserted, updated}` |
 | POST | `/metadata/mappings` | `[{id, source_field_id, target_field_id, via_transformation_id, mapping_type?}]` | `{inserted, updated}` |
 | POST | `/metadata/rules` | `[{id, name?, condition_expr?, action_expr?, transformation_id}]` | `{inserted, updated}` |
+| POST | `/metadata/runtime-values` | `[{id, field_id, run_id, value, timestamp?, is_expected}]` | `{inserted, updated}` |
 | POST | `/graph/build` | — | `{node_count, edge_count, build_time_ms}` |
 | GET | `/lineage/{field_id}` | — | `{field_id, path: [field_id, ...]}` (origin-first order) |
 | GET | `/impact/{field_id}` | — | `{field_id, impacted: [field_id, ...]}` |
@@ -239,20 +249,22 @@ def impact(graph, field_id):
     return list(nx.descendants(graph, field_id))  # filtered to Field nodes
 ```
 
-**Root cause (value divergence)**
+**Root cause (expected-versus-actual divergence)**
 ```
 def root_cause(graph, field_id, run_id):
     path = lineage(graph, field_id) + [field_id]   # origin -> target order
-    values = [get_runtime_value(f, run_id) for f in path]
-    for i in range(1, len(values)):
-        if values[i] != values[i-1]:
+    values = [get_expected_and_actual(f, run_id) for f in path]
+    for i, value in enumerate(values):
+        if value.actual != value.expected:
+            if i == 0:
+                return {"divergence_at": None, "rule": None}  # source-data issue
             edge = graph.edges[path[i-1], path[i]]         # direct edge read now
             transformation = edge["via_transformation_id"]  # no lookup needed
             rule = get_rule_for_transformation(transformation)
             return {"divergence_at": transformation, "rule": rule}
     return {"divergence_at": None}
 ```
-The `via_transformation_id` edge property (Section 2.2) is what makes this a direct read instead of a join — a direct payoff of the Field-belongs-to-System correction.
+Each field/run stores one expected value (`is_expected = true`) and one observed value (`is_expected = false`). This avoids treating a legitimate derived or conditional mapping as a fault merely because its output differs from its input. The `via_transformation_id` edge property (Section 2.2) makes attribution a direct read instead of a join.
 
 Keep these three functions as the graded core deliverable — everything else (API wrapping, visualization) is presentation around them.
 
@@ -321,10 +333,10 @@ Your original Plan of Work allocated 1–9 Aug to System Design. You're on day 6
 
 ## 10. Design Decisions — FINALIZED
 
-1. **`RuntimeValue` node type** — approved as a necessary operationalization of the North Star's "Runtime Data" scope item. Pending: send supervisor the sign-off note in Section 2.1.
+1. **`RuntimeValue` node type** — approved by the supervisor as a necessary operationalization of the North Star's "Runtime Data" scope item. Each field/run has expected and actual observations, distinguished by `is_expected`.
 2. **Graph persistence** — in-memory only, rebuilt on explicit `POST /graph/build` call, no disk caching. Even the Large synthetic environment (20 systems / 200 mappings) is small enough that construction is sub-second — disk pickling would add complexity (versioning, invalidation) for no measurable benefit at this scale. Revisit only if evaluation timing shows otherwise.
 3. **`mapping_type` (direct/derived/conditional)** — metadata-only for the MVP. It's stored and displayed but does not change traversal logic; all three types are walked identically by lineage/impact/RCA. Revisit only if evaluation shows accuracy problems that trace back to conditional mappings needing special handling.
 4. **Field ownership** — belongs to System, not Interface (Section 2.1). This is the one substantive correction from the initial draft and is now reflected throughout the schema, DDL, and RCA algorithm.
 5. **Graph data structure** — `DiGraph`, not `MultiDiGraph`. Revisit only if the synthetic generator or a real scenario produces two transformations mapping the same source→target field pair.
 
-Phase 0 is complete pending the supervisor sign-off action item in Section 2.1 — everything else here is locked and ready to implement against.
+Phase 0 is complete; everything here is locked and ready to implement against.
