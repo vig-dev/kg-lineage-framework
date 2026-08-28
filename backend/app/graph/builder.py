@@ -43,10 +43,15 @@ def build_graph(conn) -> nx.DiGraph:
             row["source_field_id"], row["target_field_id"], rel="FIELD_MAPS_TO_FIELD",
             mapping_id=row["id"], mapping_type=row["mapping_type"],
             via_transformation_id=row["via_transformation_id"],
+            source_mandatory=bool(row["source_mandatory"]),
+            target_mandatory=bool(row["target_mandatory"]),
         )
     for row in conn.execute("SELECT * FROM rules"):
         graph.add_node(row["id"], type="Rule", **dict(row))
         graph.add_edge(row["transformation_id"], row["id"], rel="TRANSFORMATION_USES_RULE")
+    for row in conn.execute("SELECT * FROM routing_rules"):
+        graph.add_node(row["id"], type="RoutingRule", **dict(row))
+        graph.add_edge(row["interface_id"], row["id"], rel="INTERFACE_USES_ROUTING_RULE")
     for row in conn.execute("SELECT * FROM runtime_values"):
         graph.add_node(row["id"], type="RuntimeValue", **dict(row))
         graph.add_edge(row["field_id"], row["id"], rel="FIELD_HAS_RUNTIME_VALUE", run_id=row["run_id"])

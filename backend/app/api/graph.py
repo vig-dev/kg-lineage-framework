@@ -44,7 +44,10 @@ def build_graph():
 def get_lineage(field_id: str):
     graph = _require_graph()
     _require_field(graph, field_id)
-    return LineageResult(field_id=field_id, path=lineage(graph, field_id))
+    try:
+        return LineageResult(field_id=field_id, path=lineage(graph, field_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/impact/{field_id}", response_model=ImpactResult)

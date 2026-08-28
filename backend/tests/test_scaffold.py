@@ -28,7 +28,7 @@ def test_schema_applies_cleanly():
             }
         expected = {
             "systems", "interfaces", "fields", "transformations",
-            "interface_participants", "field_mappings", "rules", "runtime_values",
+            "interface_participants", "field_mappings", "rules", "routing_rules", "runtime_values",
         }
         assert expected.issubset(tables)
 

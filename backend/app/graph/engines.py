@@ -14,7 +14,11 @@ def lineage(graph: nx.DiGraph, field_id: str) -> list[str]:
     """Return an origin-first upstream chain, excluding ``field_id`` itself."""
     path: list[str] = []
     current = field_id
+    visited: set[str] = set()
     while True:
+        if current in visited:
+            raise ValueError("Lineage contains a request/response cycle")
+        visited.add(current)
         upstream = sorted(
             node for node in graph.predecessors(current)
             if graph.edges[node, current].get("rel") == "FIELD_MAPS_TO_FIELD"

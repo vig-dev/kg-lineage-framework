@@ -6,12 +6,14 @@ Each endpoint accepts a JSON array and upserts into the corresponding SQLite
 table (idempotent: re-posting the same id updates rather than duplicating).
 """
 import sqlite3
+from io import BytesIO
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.db.connection import get_connection
+from app.legacy.mapping_workbook import parse_mapping_workbook
 from app.models.schemas import (
-    Field, FieldMapping, IngestResult, Interface, Rule, RuntimeValue, System,
+    Field, FieldMapping, IngestResult, Interface, RoutingRule, Rule, RuntimeValue, System,
     Transformation,
 )
 
@@ -88,7 +90,7 @@ def load_transformations(items: list[Transformation]):
 
 @router.post("/mappings", response_model=IngestResult)
 def load_mappings(items: list[FieldMapping]):
-    return _upsert("field_mappings", items, ("id", "source_field_id", "target_field_id", "via_transformation_id", "mapping_type"))
+    return _upsert("field_mappings", items, ("id", "source_field_id", "target_field_id", "via_transformation_id", "mapping_type", "source_mandatory", "target_mandatory"))
 
 
 @router.post("/rules", response_model=IngestResult)
@@ -96,6 +98,39 @@ def load_rules(items: list[Rule]):
     return _upsert("rules", items, ("id", "name", "condition_expr", "action_expr", "transformation_id"))
 
 
+def load_routing_rules(items: list[RoutingRule]):
+    return _upsert("routing_rules", items, ("id", "interface_id", "condition_expr", "action_expr", "description"))
+
+
 @router.post("/runtime-values", response_model=IngestResult)
 def load_runtime_values(items: list[RuntimeValue]):
     return _upsert("runtime_values", items, ("id", "field_id", "run_id", "value", "timestamp", "is_expected"))
+
+
+def _clear_previous_workbook_import(interface_id: str) -> None:
+    """Remove only metadata created by an earlier import of this workbook."""
+    prefix = f"{interface_id}_%"
+    with get_connection() as conn:
+        conn.execute("DELETE FROM routing_rules WHERE interface_id = ?", (interface_id,))
+        conn.execute("DELETE FROM rules WHERE transformation_id LIKE ?", (prefix,))
+        conn.execute("DELETE FROM field_mappings WHERE via_transformation_id LIKE ?", (prefix,))
+        conn.execute("DELETE FROM transformations WHERE id LIKE ?", (prefix,))
+        conn.commit()
+
+
+@router.post("/import-legacy-workbook/{interface_id}", response_model=IngestResult)
+async def import_legacy_workbook(interface_id: str, workbook: UploadFile = File(...)):
+    """Read one legacy mapping workbook after its systems and interface are loaded."""
+    if not workbook.filename or not workbook.filename.lower().endswith(".xlsx"):
+        raise HTTPException(status_code=422, detail="Upload an .xlsx mapping workbook")
+    try:
+        parsed = parse_mapping_workbook(BytesIO(await workbook.read()), interface_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    _clear_previous_workbook_import(interface_id)
+    load_fields(parsed.fields)
+    load_transformations(parsed.transformations)
+    load_rules(parsed.rules)
+    load_routing_rules(parsed.routing_rules)
+    return load_mappings(parsed.mappings)

@@ -64,13 +64,11 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
 1. `GET /health` — expect `{"status": "ok"}`.
 2. `POST /metadata/systems` — load `systems` from the seed. On a new database, expect `inserted: 5`.
 3. `POST /metadata/interfaces` — load `interfaces`. Explain that `INT_01` is a linear interface and `INT_02` has two sources and two targets.
-4. `POST /metadata/fields` — load `fields`.
-5. `POST /metadata/transformations` — load `transformations`.
-6. `POST /metadata/mappings` — load `mappings`.
-7. `POST /metadata/rules` — load `rules`.
-8. `POST /metadata/runtime-values` — load `runtime_values`.
-9. `POST /graph/build` — expect a non-zero node and edge count; the current seed produces `29` nodes and `36` edges.
-10. `GET /graph/export` — optionally show the typed graph nodes and relationships returned to the frontend.
+4. `POST /metadata/import-legacy-workbook/INT_01` — upload `INT_01_Legacy_ESB_Mapping_Sheets.xlsx` from `data/legacy_artifacts/mapping_sheets/`.
+5. `POST /metadata/import-legacy-workbook/INT_02` — upload `INT_02_Legacy_ESB_Mapping_Sheets.xlsx` from the same folder.
+6. `POST /metadata/runtime-values` — load `runtime_values` from the seed.
+7. `POST /graph/build` — build the graph from the imported legacy mapping artefacts.
+8. `GET /graph/export` — optionally show the typed graph nodes and relationships returned to the frontend.
 
 ### Core capability checks
 
@@ -94,9 +92,9 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
    its actual runtime value is `STANDARD`; RCA therefore attributes the first mismatch
    to the normalization transformation.
 
-If you repeat an ingestion request, it should report `updated` records rather than
-creating duplicates. This demonstrates idempotent metadata loading, which is useful
-when importing revised legacy artefacts.
+If you upload a revised mapping workbook again, the importer replaces only the earlier
+metadata it created for that interface. This demonstrates how revised legacy artefacts
+can be safely re-imported without leaving stale mappings in the graph.
 
 ## Database
 

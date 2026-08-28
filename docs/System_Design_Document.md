@@ -37,7 +37,7 @@ Status: Draft v1 — companion to Project North Star. Treat this as the authorit
 |---|---|---|
 | `SYSTEM_PARTICIPATES_IN_INTERFACE` | System → Interface | `role` (`source`/`middleware`/`target`) |
 | `INTERFACE_HAS_TRANSFORMATION` | Interface → Transformation | — |
-| `FIELD_MAPS_TO_FIELD` | Field → Field | `mapping_type` (direct/derived/conditional), `via_transformation_id` |
+| `FIELD_MAPS_TO_FIELD` | Field → Field | `mapping_type`, `via_transformation_id`, `source_mandatory`, `target_mandatory` |
 | `TRANSFORMATION_USES_RULE` | Transformation → Rule | — |
 | `RULE_MODIFIES_FIELD` | Rule → Field | — |
 | `FIELD_HAS_RUNTIME_VALUE` | Field → RuntimeValue | `run_id` |
@@ -93,6 +93,8 @@ erDiagram
     string target_field_id FK
     string via_transformation_id FK
     string mapping_type
+    boolean source_mandatory
+    boolean target_mandatory
   }
   TRANSFORMATION {
     string id PK
@@ -165,7 +167,9 @@ CREATE TABLE field_mappings (
     source_field_id TEXT NOT NULL REFERENCES fields(id),
     target_field_id TEXT NOT NULL REFERENCES fields(id),
     via_transformation_id TEXT NOT NULL REFERENCES transformations(id),
-    mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct'
+    mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct',
+    source_mandatory BOOLEAN NOT NULL DEFAULT 1,
+    target_mandatory BOOLEAN NOT NULL DEFAULT 1
 );
 CREATE INDEX idx_mappings_source ON field_mappings(source_field_id);
 CREATE INDEX idx_mappings_target ON field_mappings(target_field_id);
@@ -192,7 +196,7 @@ CREATE INDEX idx_runtime_field_run ON runtime_values(field_id, run_id);
 CREATE UNIQUE INDEX idx_runtime_value_kind ON runtime_values(field_id, run_id, is_expected);
 ```
 
-**What changed from the draft:** `fields.owning_interface_id` + `role` → replaced with `fields.system_id` (see Section 2.1 correction). `transformation_fields` junction table dropped — a transformation's input/output fields are now derivable directly from `field_mappings.via_transformation_id`. Foreign keys are `NOT NULL` where the relationship is mandatory (an interface always has two systems, a mapping always has a transformation). Indexes added on every FK used in traversal-adjacent queries, since lineage/impact/RCA will hit these constantly.
+**What changed from the draft:** `fields.owning_interface_id` + `role` → replaced with `fields.system_id` (see Section 2.1 correction). `transformation_fields` junction table dropped — a transformation's input/output fields are now derivable directly from `field_mappings.via_transformation_id`. Mapping mandatory flags preserve a common legacy-sheet constraint. Foreign keys are `NOT NULL` where a relationship is mandatory; interface participants model one or more source, middleware, and target systems. Indexes are added on every FK used in traversal-adjacent queries.
 
 This is your ingestion target. Graph construction is simply: read these tables → build a NetworkX `DiGraph` with typed nodes/edges → cache in memory (see Section 9 for the persistence decision).
 
@@ -216,7 +220,8 @@ All `/metadata/*` endpoints accept a JSON array of objects matching the correspo
 | POST | `/metadata/interfaces` | `[{id, name, protocol?, description?, participants: [{system_id, role}]}]` | `{inserted, updated}` |
 | POST | `/metadata/fields` | `[{id, name, data_type?, system_id, description?}]` | `{inserted, updated}` |
 | POST | `/metadata/transformations` | `[{id, name, interface_id, sequence_order?, logic_summary?}]` | `{inserted, updated}` |
-| POST | `/metadata/mappings` | `[{id, source_field_id, target_field_id, via_transformation_id, mapping_type?}]` | `{inserted, updated}` |
+| POST | `/metadata/mappings` | `[{id, source_field_id, target_field_id, via_transformation_id, mapping_type?, source_mandatory?, target_mandatory?}]` | `{inserted, updated}` |
+| POST | `/metadata/import-legacy-workbook/{interface_id}` | `.xlsx` multipart upload | `{inserted, updated}` mappings imported from legacy mapping tabs |
 | POST | `/metadata/rules` | `[{id, name?, condition_expr?, action_expr?, transformation_id}]` | `{inserted, updated}` |
 | POST | `/metadata/runtime-values` | `[{id, field_id, run_id, value, timestamp?, is_expected}]` | `{inserted, updated}` |
 | POST | `/graph/build` | — | `{node_count, edge_count, build_time_ms}` |

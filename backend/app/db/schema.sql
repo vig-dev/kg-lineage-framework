@@ -46,7 +46,9 @@ CREATE TABLE IF NOT EXISTS field_mappings (
     source_field_id TEXT NOT NULL REFERENCES fields(id),
     target_field_id TEXT NOT NULL REFERENCES fields(id),
     via_transformation_id TEXT NOT NULL REFERENCES transformations(id),
-    mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct'
+    mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct',
+    source_mandatory BOOLEAN NOT NULL DEFAULT 1,
+    target_mandatory BOOLEAN NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_mappings_source ON field_mappings(source_field_id);
 CREATE INDEX IF NOT EXISTS idx_mappings_target ON field_mappings(target_field_id);
@@ -60,6 +62,15 @@ CREATE TABLE IF NOT EXISTS rules (
     transformation_id TEXT NOT NULL REFERENCES transformations(id)
 );
 CREATE INDEX IF NOT EXISTS idx_rules_transformation ON rules(transformation_id);
+
+CREATE TABLE IF NOT EXISTS routing_rules (
+    id TEXT PRIMARY KEY,
+    interface_id TEXT NOT NULL REFERENCES interfaces(id),
+    condition_expr TEXT NOT NULL,
+    action_expr TEXT NOT NULL,
+    description TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_routing_rules_interface ON routing_rules(interface_id);
 
 CREATE TABLE IF NOT EXISTS runtime_values (
     id TEXT PRIMARY KEY,

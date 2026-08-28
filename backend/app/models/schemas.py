@@ -48,6 +48,8 @@ class FieldMapping(BaseModel):
     target_field_id: str
     via_transformation_id: str
     mapping_type: Literal["direct", "derived", "conditional"] = "direct"
+    source_mandatory: bool = True
+    target_mandatory: bool = True
 
 
 class Rule(BaseModel):
@@ -56,6 +58,14 @@ class Rule(BaseModel):
     condition_expr: Optional[str] = None
     action_expr: Optional[str] = None
     transformation_id: str
+
+
+class RoutingRule(BaseModel):
+    id: str
+    interface_id: str
+    condition_expr: str
+    action_expr: str
+    description: Optional[str] = None
 
 
 class RuntimeValue(BaseModel):

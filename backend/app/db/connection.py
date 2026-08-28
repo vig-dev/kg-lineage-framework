@@ -13,6 +13,13 @@ DB_PATH = Path(__file__).parent.parent.parent / "data" / "metadata.db"
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
 
 
+def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    """Add a new optional schema column when opening an older local database."""
+    columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+    if column not in columns:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
 def init_db(db_path: Path = DB_PATH) -> None:
     """Create the database file and apply schema.sql. Safe to call repeatedly
     (schema uses CREATE TABLE IF NOT EXISTS)."""
@@ -21,6 +28,8 @@ def init_db(db_path: Path = DB_PATH) -> None:
     try:
         with open(SCHEMA_PATH, "r") as f:
             conn.executescript(f.read())
+        _add_column_if_missing(conn, "field_mappings", "source_mandatory", "BOOLEAN NOT NULL DEFAULT 1")
+        _add_column_if_missing(conn, "field_mappings", "target_mandatory", "BOOLEAN NOT NULL DEFAULT 1")
         conn.commit()
     finally:
         conn.close()
