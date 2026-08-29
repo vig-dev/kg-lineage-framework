@@ -18,3 +18,7 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+
+# Docs
+docs/KG_project_outline.pdf
+docs/Project_Abstract_Viva_Presentation.md

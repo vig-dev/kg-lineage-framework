@@ -107,3 +107,4 @@ fixtures under `data/seed/` and `data/synthetic/`.
 
 - [System design](docs/System_Design_Document.md)
 - [Project checklist](docs/Project_Checklist.md)
+- [INT_01 knowledge-graph diagram](docs/INT_01_Knowledge_Graph.md)

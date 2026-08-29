@@ -6,7 +6,7 @@ Design reference: docs/System_Design_Document.md, Section 5.
 import time
 
 import networkx as nx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 
 from app.db.connection import get_connection
 from app.graph.builder import build_graph as build_networkx_graph
@@ -28,7 +28,7 @@ def _require_field(graph: nx.DiGraph, field_id: str) -> None:
         raise HTTPException(status_code=404, detail="field_id not found in current graph")
 
 
-@router.post("/graph/build", response_model=GraphBuildResult)
+@router.post("/graph/build", response_model=GraphBuildResult, summary="Build the graph after metadata import")
 def build_graph():
     global _graph
     started = time.perf_counter()
@@ -57,8 +57,8 @@ def get_impact(field_id: str):
     return ImpactResult(field_id=field_id, impacted=impact(graph, field_id))
 
 
-@router.post("/rca", response_model=RCAResult)
-def get_root_cause(request: RCARequest):
+@router.post("/rca", response_model=RCAResult, summary="Find the first expected-versus-actual mismatch")
+def get_root_cause(request: RCARequest = Body(openapi_examples={"telecom_failure": {"summary": "INT_01 category mapping failure", "value": {"field_id": "BILLING.billingSegment", "run_id": "telecom-run-001"}}})):
     graph = _require_graph()
     _require_field(graph, request.field_id)
     try:
