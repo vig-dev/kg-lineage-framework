@@ -54,6 +54,7 @@ def build_graph(conn, interface_id: str | None = None) -> nx.DiGraph:
             via_transformation_id=row["via_transformation_id"],
             source_mandatory=bool(row["source_mandatory"]),
             target_mandatory=bool(row["target_mandatory"]),
+            message_leg=row["message_leg"], direction=row["direction"],
         )
     rule_sql = "SELECT * FROM rules" if interface_id is None else (
         "SELECT rules.* FROM rules JOIN transformations ON transformations.id = rules.transformation_id "

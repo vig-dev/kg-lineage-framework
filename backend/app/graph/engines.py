@@ -10,7 +10,11 @@ unit-testable without running the API.
 import networkx as nx
 
 
-def lineage(graph: nx.DiGraph, field_id: str) -> list[str]:
+def _matches_direction(attrs: dict, direction: str) -> bool:
+    return direction == "all" or attrs.get("direction") == direction
+
+
+def lineage(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[str]:
     """Return an origin-first upstream chain, excluding ``field_id`` itself."""
     path: list[str] = []
     current = field_id
@@ -22,6 +26,7 @@ def lineage(graph: nx.DiGraph, field_id: str) -> list[str]:
         upstream = sorted(
             node for node in graph.predecessors(current)
             if graph.edges[node, current].get("rel") == "FIELD_MAPS_TO_FIELD"
+            and _matches_direction(graph.edges[node, current], direction)
         )
         if not upstream:
             return list(reversed(path))
@@ -29,17 +34,17 @@ def lineage(graph: nx.DiGraph, field_id: str) -> list[str]:
         path.append(current)
 
 
-def impact(graph: nx.DiGraph, field_id: str) -> list[str]:
+def impact(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[str]:
     """Return all downstream Field nodes reachable through field mappings."""
     mapping_graph = nx.DiGraph(
         (source, target)
         for source, target, attrs in graph.edges(data=True)
-        if attrs.get("rel") == "FIELD_MAPS_TO_FIELD"
+        if attrs.get("rel") == "FIELD_MAPS_TO_FIELD" and _matches_direction(attrs, direction)
     )
     return sorted(nx.descendants(mapping_graph, field_id)) if field_id in mapping_graph else []
 
 
-def batch_impact(graph: nx.DiGraph, field_ids: list[str]) -> dict:
+def batch_impact(graph: nx.DiGraph, field_ids: list[str], direction: str = "all") -> dict:
     """Find the combined downstream impact of several fields."""
     selected = sorted(set(field_ids))
     impacted_by: dict[str, set[str]] = {}
@@ -51,7 +56,8 @@ def batch_impact(graph: nx.DiGraph, field_ids: list[str]) -> dict:
         while pending:
             current = pending.pop(0)
             for target in graph.successors(current):
-                if graph.edges[current, target].get("rel") != "FIELD_MAPS_TO_FIELD":
+                attrs = graph.edges[current, target]
+                if attrs.get("rel") != "FIELD_MAPS_TO_FIELD" or not _matches_direction(attrs, direction):
                     continue
                 edge_set.add((current, target))
                 if target not in selected:
@@ -73,9 +79,9 @@ def batch_impact(graph: nx.DiGraph, field_ids: list[str]) -> dict:
     }
 
 
-def root_cause(graph: nx.DiGraph, field_id: str, run_id: str) -> dict:
+def root_cause(graph: nx.DiGraph, field_id: str, run_id: str, direction: str = "all") -> dict:
     """Find the first expected/actual mismatch on the field's lineage path."""
-    path = lineage(graph, field_id) + [field_id]
+    path = lineage(graph, field_id, direction) + [field_id]
     path_values: list[dict] = []
     for current in path:
         observations = [

@@ -21,3 +21,5 @@ def test_int_02_workbook_skips_blank_source_rows():
     assert any(field.id == "ESB.deviceImei" for field in parsed.fields)
     assert any(mapping.target_mandatory is False for mapping in parsed.mappings)
     assert len(parsed.routing_rules) == 8
+    assert {mapping.direction for mapping in parsed.mappings} == {"request", "response"}
+    assert any(mapping.message_leg == "CCARE-ESB Request" for mapping in parsed.mappings)

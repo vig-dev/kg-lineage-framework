@@ -37,7 +37,7 @@ Status: Draft v1 — companion to Project North Star. Treat this as the authorit
 |---|---|---|
 | `SYSTEM_PARTICIPATES_IN_INTERFACE` | System → Interface | `role` (`source`/`middleware`/`target`) |
 | `INTERFACE_HAS_TRANSFORMATION` | Interface → Transformation | — |
-| `FIELD_MAPS_TO_FIELD` | Field → Field | `mapping_type`, `via_transformation_id`, `source_mandatory`, `target_mandatory` |
+| `FIELD_MAPS_TO_FIELD` | Field → Field | `mapping_type`, `via_transformation_id`, mandatory flags, `message_leg`, `direction` |
 | `TRANSFORMATION_USES_RULE` | Transformation → Rule | — |
 | `RULE_MODIFIES_FIELD` | Rule → Field | — |
 | `FIELD_HAS_RUNTIME_VALUE` | Field → RuntimeValue | `run_id` |
@@ -169,7 +169,9 @@ CREATE TABLE field_mappings (
     via_transformation_id TEXT NOT NULL REFERENCES transformations(id),
     mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct',
     source_mandatory BOOLEAN NOT NULL DEFAULT 1,
-    target_mandatory BOOLEAN NOT NULL DEFAULT 1
+    target_mandatory BOOLEAN NOT NULL DEFAULT 1,
+    message_leg TEXT,
+    direction TEXT NOT NULL CHECK(direction IN ('request','response')) DEFAULT 'request'
 );
 CREATE INDEX idx_mappings_source ON field_mappings(source_field_id);
 CREATE INDEX idx_mappings_target ON field_mappings(target_field_id);
@@ -228,8 +230,8 @@ All `/metadata/*` endpoints accept a JSON array of objects matching the correspo
 | GET | `/lineage/{field_id}?interface_id={interface_id}` | — | `{field_id, path: [field_id, ...]}` (origin-first order) |
 | GET | `/impact/{field_id}?interface_id={interface_id}` | — | `{field_id, impacted: [field_id, ...]}` |
 | POST | `/impact/batch` | `{interface_id, field_ids: [field_id, ...]}` | Combined impact, source attribution, and graph highlights |
-| POST | `/rca` | `{field_id, run_id}` | `{divergence_at: transformation_id \| null, rule: {...} \| null, path_values: [...]}` |
-| GET | `/graph/export` | — | `{nodes: [{id, type, ...attrs}], edges: [{source, target, rel, ...attrs}]}` |
+| POST | `/rca` | `{field_id, run_id, interface_id, direction?}` | `{divergence_at: transformation_id \| null, rule: {...} \| null, path_values: [...]}` |
+| GET | `/graph/export` | Optional `interface_id`, `direction` | `{nodes: [{id, type, ...attrs}], edges: [{source, target, rel, ...attrs}]}` |
 
 404 with `{"error": "field_id not found in current graph"}` for any lineage/impact/rca call on an unknown ID — the graph must be built (`/graph/build`) before any of these three respond meaningfully; a 409 if called before the first build.
 

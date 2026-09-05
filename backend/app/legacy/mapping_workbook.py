@@ -39,6 +39,11 @@ def _safe_id(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", value).strip("_").upper()
 
 
+def _direction(sheet_name: str) -> str:
+    """Use the mapping-sheet tab name to identify message direction."""
+    return "response" if sheet_name.lower().endswith("response") else "request"
+
+
 def _legacy_ids(interface_id: str, sheet_name: str, row_number: int, source: str, target: str) -> tuple[str, str, str]:
     """Keep the main RCA example IDs easy to read."""
     known_ids = {
@@ -88,5 +93,11 @@ def parse_mapping_workbook(content: BytesIO, interface_id: str) -> ParsedWorkboo
             name = f"Map {source_name} to {target_name}"
             transformations.append(Transformation(id=transform_id, name=name, interface_id=interface_id, sequence_order=len(transformations) + 1, logic_summary=str(rule or "Direct copy")))
             rules.append(Rule(id=rule_id, name=name, action_expr=str(rule or "Direct copy"), transformation_id=transform_id))
-            mappings.append(FieldMapping(id=mapping_id, source_field_id=str(source), target_field_id=str(target), via_transformation_id=transform_id, mapping_type=_mapping_type(str(rule or "")), source_mandatory=str(source_required).upper() == "Y", target_mandatory=str(target_required).upper() == "Y"))
+            mappings.append(FieldMapping(
+                id=mapping_id, source_field_id=str(source), target_field_id=str(target),
+                via_transformation_id=transform_id, mapping_type=_mapping_type(str(rule or "")),
+                source_mandatory=str(source_required).upper() == "Y",
+                target_mandatory=str(target_required).upper() == "Y",
+                message_leg=sheet.title, direction=_direction(sheet.title),
+            ))
     return ParsedWorkbook(list(fields.values()), transformations, rules, routing_rules, mappings)

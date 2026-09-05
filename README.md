@@ -86,6 +86,7 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
    ```json
    {
      "interface_id": "INT_02",
+     "direction": "request",
      "field_ids": [
        "CCARE.orderReference",
        "CCARE.productOfferCode",
@@ -101,7 +102,12 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
 5. **Root-cause analysis** — run `POST /rca` with:
 
    ```json
-   {"field_id": "BILLING.billingSegment", "run_id": "telecom-run-001"}
+   {
+     "field_id": "BILLING.billingSegment",
+     "run_id": "telecom-run-001",
+     "interface_id": "INT_01",
+     "direction": "request"
+   }
    ```
 
    Expect `divergence_at: "NormalizeCustomerCategory"` and the rule

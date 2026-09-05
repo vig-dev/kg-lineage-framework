@@ -30,6 +30,8 @@ def init_db(db_path: Path = DB_PATH) -> None:
             conn.executescript(f.read())
         _add_column_if_missing(conn, "field_mappings", "source_mandatory", "BOOLEAN NOT NULL DEFAULT 1")
         _add_column_if_missing(conn, "field_mappings", "target_mandatory", "BOOLEAN NOT NULL DEFAULT 1")
+        _add_column_if_missing(conn, "field_mappings", "message_leg", "TEXT")
+        _add_column_if_missing(conn, "field_mappings", "direction", "TEXT NOT NULL DEFAULT 'request'")
         conn.commit()
     finally:
         conn.close()

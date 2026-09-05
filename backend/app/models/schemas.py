@@ -50,6 +50,8 @@ class FieldMapping(BaseModel):
     mapping_type: Literal["direct", "derived", "conditional"] = "direct"
     source_mandatory: bool = True
     target_mandatory: bool = True
+    message_leg: Optional[str] = None
+    direction: Literal["request", "response"] = "request"
 
 
 class Rule(BaseModel):
@@ -101,6 +103,7 @@ class ImpactResult(BaseModel):
 class ImpactBatchRequest(BaseModel):
     interface_id: str
     field_ids: list[str]
+    direction: Literal["request", "response", "all"] = "request"
 
 
 class ImpactHighlight(BaseModel):
@@ -120,6 +123,8 @@ class ImpactBatchResult(BaseModel):
 class RCARequest(BaseModel):
     field_id: str
     run_id: str
+    interface_id: str
+    direction: Literal["request", "response", "all"] = "request"
 
 
 class RCAResult(BaseModel):

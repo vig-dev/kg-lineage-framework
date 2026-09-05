@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS field_mappings (
     via_transformation_id TEXT NOT NULL REFERENCES transformations(id),
     mapping_type TEXT NOT NULL CHECK(mapping_type IN ('direct','derived','conditional')) DEFAULT 'direct',
     source_mandatory BOOLEAN NOT NULL DEFAULT 1,
-    target_mandatory BOOLEAN NOT NULL DEFAULT 1
+    target_mandatory BOOLEAN NOT NULL DEFAULT 1,
+    message_leg TEXT,
+    direction TEXT NOT NULL CHECK(direction IN ('request','response')) DEFAULT 'request'
 );
 CREATE INDEX IF NOT EXISTS idx_mappings_source ON field_mappings(source_field_id);
 CREATE INDEX IF NOT EXISTS idx_mappings_target ON field_mappings(target_field_id);

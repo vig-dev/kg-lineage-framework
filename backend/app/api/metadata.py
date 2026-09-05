@@ -135,7 +135,7 @@ def load_transformations(items: list[Transformation] = Body(openapi_examples={"c
 
 @router.post("/mappings", response_model=IngestResult)
 def load_mappings(items: list[FieldMapping] = Body(openapi_examples={"category_mapping": {"summary": "Conditional mapping with mandatory flags", "value": [{"id": "map-001", "source_field_id": "CCARE.customerCategory", "target_field_id": "ESB.customerCategory", "via_transformation_id": "NormalizeCustomerCategory", "mapping_type": "conditional", "source_mandatory": True, "target_mandatory": True}]}})):
-    return _upsert("field_mappings", items, ("id", "source_field_id", "target_field_id", "via_transformation_id", "mapping_type", "source_mandatory", "target_mandatory"))
+    return _upsert("field_mappings", items, ("id", "source_field_id", "target_field_id", "via_transformation_id", "mapping_type", "source_mandatory", "target_mandatory", "message_leg", "direction"))
 
 
 @router.post("/rules", response_model=IngestResult)
