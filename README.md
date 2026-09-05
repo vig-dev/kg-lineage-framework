@@ -72,16 +72,33 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
 
 ### Core capability checks
 
-1. **Data lineage** — run `GET /lineage/BILLING.billingSegment`.
+1. **Data lineage** — run `GET /lineage/BILLING.billingSegment?interface_id=INT_01`.
    Expect the upstream path `CCARE.customerCategory → ESB.customerCategory`.
 
-2. **Impact analysis** — run `GET /impact/CCARE.customerCategory`.
+2. **Impact analysis** — run `GET /impact/CCARE.customerCategory?interface_id=INT_01`.
    Expect `ESB.customerCategory` and `BILLING.billingSegment` as impacted fields.
 
-3. **Multi-target impact** — run `GET /impact/ESB.orderReference`.
-   Expect both `ORDERMGMT.orderReference` and `BILLING.orderReference`, demonstrating the `INT_02` fan-out.
+3. **Multi-target impact** — run `GET /impact/ESB.orderReference?interface_id=INT_02`.
+   Expect `ORDERMGMT.orderReference` and `BILLING.orderReference`, demonstrating the `INT_02` fan-out. Response mappings in the same interface can also appear as downstream fields.
 
-4. **Root-cause analysis** — run `POST /rca` with:
+4. **Batch impact analysis** — run `POST /impact/batch` with:
+
+   ```json
+   {
+     "interface_id": "INT_02",
+     "field_ids": [
+       "CCARE.orderReference",
+       "CCARE.productOfferCode",
+       "CCARE.serviceType"
+     ]
+   }
+   ```
+
+   The response combines duplicate impacts, shows which selected field caused each
+   impact in `impacted_by`, and provides `highlight.nodes` and `highlight.edges` for
+   the graph view.
+
+5. **Root-cause analysis** — run `POST /rca` with:
 
    ```json
    {"field_id": "BILLING.billingSegment", "run_id": "telecom-run-001"}

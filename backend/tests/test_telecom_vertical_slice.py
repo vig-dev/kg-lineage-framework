@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.db.connection import get_connection, init_db
 from app.graph.builder import build_graph
-from app.graph.engines import impact, lineage, root_cause
+from app.graph.engines import batch_impact, impact, lineage, root_cause
 
 
 SEED_PATH = Path(__file__).parents[2] / "data" / "seed" / "telecom_esb.json"
@@ -39,7 +39,8 @@ def test_telecom_lineage_impact_and_rca(tmp_path):
     init_db(db_path)
     _load_seed(db_path)
     with get_connection(db_path) as conn:
-        graph = build_graph(conn)
+        graph = build_graph(conn, "INT_01")
+        order_graph = build_graph(conn, "INT_02")
 
     assert lineage(graph, "BILLING.billingSegment") == [
         "CCARE.customerCategory", "ESB.customerCategory",
@@ -47,6 +48,10 @@ def test_telecom_lineage_impact_and_rca(tmp_path):
     assert impact(graph, "CCARE.customerCategory") == [
         "BILLING.billingSegment", "ESB.customerCategory",
     ]
+
+    batch = batch_impact(order_graph, ["CCARE.orderReference", "CMOB.orderReference"])
+    assert batch["impacted_fields"] == ["BILLING.orderReference", "ESB.orderReference", "ORDERMGMT.orderReference"]
+    assert batch["impacted_by"]["ESB.orderReference"] == ["CCARE.orderReference", "CMOB.orderReference"]
 
     result = root_cause(graph, "BILLING.billingSegment", "telecom-run-001")
     assert result["divergence_at"] == "NormalizeCustomerCategory"

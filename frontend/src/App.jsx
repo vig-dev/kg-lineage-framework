@@ -6,7 +6,7 @@ function App() {
   return (
     <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
       <h1>Knowledge Graph Lineage Framework</h1>
-      <p>Frontend scaffold — graph visualization not yet implemented (Phase 9).</p>
+      <p>Frontend scaffold — graph visualization not yet implemented.</p>
     </div>
   )
 }

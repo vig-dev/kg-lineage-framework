@@ -39,6 +39,40 @@ def impact(graph: nx.DiGraph, field_id: str) -> list[str]:
     return sorted(nx.descendants(mapping_graph, field_id)) if field_id in mapping_graph else []
 
 
+def batch_impact(graph: nx.DiGraph, field_ids: list[str]) -> dict:
+    """Find the combined downstream impact of several fields."""
+    selected = sorted(set(field_ids))
+    impacted_by: dict[str, set[str]] = {}
+    edge_set: set[tuple[str, str]] = set()
+
+    for source in selected:
+        visited = {source}
+        pending = [source]
+        while pending:
+            current = pending.pop(0)
+            for target in graph.successors(current):
+                if graph.edges[current, target].get("rel") != "FIELD_MAPS_TO_FIELD":
+                    continue
+                edge_set.add((current, target))
+                if target not in selected:
+                    impacted_by.setdefault(target, set()).add(source)
+                if target not in visited:
+                    visited.add(target)
+                    pending.append(target)
+
+    impacted_fields = sorted(impacted_by)
+    return {
+        "selected_fields": selected,
+        "summary": {"selected_count": len(selected), "impacted_field_count": len(impacted_fields)},
+        "impacted_fields": impacted_fields,
+        "impacted_by": {field_id: sorted(sources) for field_id, sources in sorted(impacted_by.items())},
+        "highlight": {
+            "nodes": sorted(set(selected) | set(impacted_fields)),
+            "edges": [{"source": source, "target": target} for source, target in sorted(edge_set)],
+        },
+    }
+
+
 def root_cause(graph: nx.DiGraph, field_id: str, run_id: str) -> dict:
     """Find the first expected/actual mismatch on the field's lineage path."""
     path = lineage(graph, field_id) + [field_id]

@@ -8,7 +8,7 @@ table (idempotent: re-posting the same id updates rather than duplicating).
 import sqlite3
 from io import BytesIO
 
-from fastapi import APIRouter, Body, File, HTTPException, UploadFile
+from fastapi import APIRouter, Body, File, HTTPException, Path, UploadFile
 
 from app.db.connection import get_connection
 from app.legacy.mapping_workbook import parse_mapping_workbook
@@ -56,6 +56,14 @@ def load_systems(items: list[System] = Body(openapi_examples={"telecom_demo": {"
     return _upsert("systems", items, ("id", "name", "type", "description"))
 
 
+@router.get("/systems", response_model=list[System])
+def get_systems():
+    """Return the systems currently stored in the metadata repository."""
+    with get_connection() as conn:
+        rows = conn.execute("SELECT * FROM systems ORDER BY id").fetchall()
+    return [System(**dict(row)) for row in rows]
+
+
 @router.post("/interfaces", response_model=IngestResult)
 def load_interfaces(items: list[Interface] = Body(openapi_examples={"telecom_demo": {"summary": "Two ESB interfaces", "value": [
     {"id": "INT_01", "name": "Customer Profile Synchronisation", "protocol": "SOAP over JMS", "description": "Customer profile update to Billing", "participants": [{"system_id": "CCARE", "role": "source"}, {"system_id": "ESB", "role": "middleware"}, {"system_id": "BILLING", "role": "target"}]},
@@ -85,6 +93,34 @@ def load_interfaces(items: list[Interface] = Body(openapi_examples={"telecom_dem
     except sqlite3.IntegrityError as exc:
         raise HTTPException(status_code=422, detail=f"Metadata integrity error: {exc}") from exc
     return IngestResult(inserted=inserted, updated=updated)
+
+
+def _read_interface(interface_id: str) -> Interface:
+    """Read one interface with its participating systems."""
+    with get_connection() as conn:
+        interface = conn.execute("SELECT * FROM interfaces WHERE id = ?", (interface_id,)).fetchone()
+        if interface is None:
+            raise HTTPException(status_code=404, detail="interface_id not found")
+        participants = conn.execute(
+            "SELECT system_id, role FROM interface_participants WHERE interface_id = ? "
+            "ORDER BY CASE role WHEN 'source' THEN 1 WHEN 'middleware' THEN 2 ELSE 3 END, system_id",
+            (interface_id,),
+        ).fetchall()
+    return Interface(**dict(interface), participants=[dict(row) for row in participants])
+
+
+@router.get("/interfaces", response_model=list[Interface])
+def get_interfaces():
+    """Return all interfaces with their source, middleware, and target systems."""
+    with get_connection() as conn:
+        interface_ids = [row["id"] for row in conn.execute("SELECT id FROM interfaces ORDER BY id").fetchall()]
+    return [_read_interface(interface_id) for interface_id in interface_ids]
+
+
+@router.get("/interfaces/{interface_id}", response_model=Interface, summary="Get one interface with participants")
+def get_interface(interface_id: str = Path(..., examples={"int_02": {"summary": "Multi-party order interface", "value": "INT_02"}})):
+    """Return one interface and its participant details."""
+    return _read_interface(interface_id)
 
 
 @router.post("/fields", response_model=IngestResult)
@@ -134,8 +170,11 @@ def _clear_previous_workbook_import(interface_id: str) -> None:
         conn.commit()
 
 
-@router.post("/import-legacy-workbook/{interface_id}", response_model=IngestResult)
-async def import_legacy_workbook(interface_id: str, workbook: UploadFile = File(description="Upload the matching INT_01 or INT_02 .xlsx mapping workbook")):
+@router.post("/import-legacy-workbook/{interface_id}", response_model=IngestResult, summary="Import a legacy ESB mapping workbook")
+async def import_legacy_workbook(
+    interface_id: str = Path(..., examples={"int_01": {"summary": "Customer profile interface", "value": "INT_01"}}),
+    workbook: UploadFile = File(description="Choose INT_XX_Legacy_ESB_Mapping_Sheets.xlsx from data/legacy_artifacts/mapping_sheets/"),
+):
     """Read one legacy mapping workbook after its systems and interface are loaded."""
     if not workbook.filename or not workbook.filename.lower().endswith(".xlsx"):
         raise HTTPException(status_code=422, detail="Upload an .xlsx mapping workbook")

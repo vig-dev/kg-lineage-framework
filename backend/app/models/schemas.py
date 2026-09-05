@@ -98,6 +98,25 @@ class ImpactResult(BaseModel):
     impacted: list[str]
 
 
+class ImpactBatchRequest(BaseModel):
+    interface_id: str
+    field_ids: list[str]
+
+
+class ImpactHighlight(BaseModel):
+    nodes: list[str]
+    edges: list[dict[str, str]]
+
+
+class ImpactBatchResult(BaseModel):
+    interface_id: str
+    selected_fields: list[str]
+    summary: dict[str, int]
+    impacted_fields: list[str]
+    impacted_by: dict[str, list[str]]
+    highlight: ImpactHighlight
+
+
 class RCARequest(BaseModel):
     field_id: str
     run_id: str

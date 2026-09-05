@@ -225,8 +225,9 @@ All `/metadata/*` endpoints accept a JSON array of objects matching the correspo
 | POST | `/metadata/rules` | `[{id, name?, condition_expr?, action_expr?, transformation_id}]` | `{inserted, updated}` |
 | POST | `/metadata/runtime-values` | `[{id, field_id, run_id, value, timestamp?, is_expected}]` | `{inserted, updated}` |
 | POST | `/graph/build` | — | `{node_count, edge_count, build_time_ms}` |
-| GET | `/lineage/{field_id}` | — | `{field_id, path: [field_id, ...]}` (origin-first order) |
-| GET | `/impact/{field_id}` | — | `{field_id, impacted: [field_id, ...]}` |
+| GET | `/lineage/{field_id}?interface_id={interface_id}` | — | `{field_id, path: [field_id, ...]}` (origin-first order) |
+| GET | `/impact/{field_id}?interface_id={interface_id}` | — | `{field_id, impacted: [field_id, ...]}` |
+| POST | `/impact/batch` | `{interface_id, field_ids: [field_id, ...]}` | Combined impact, source attribution, and graph highlights |
 | POST | `/rca` | `{field_id, run_id}` | `{divergence_at: transformation_id \| null, rule: {...} \| null, path_values: [...]}` |
 | GET | `/graph/export` | — | `{nodes: [{id, type, ...attrs}], edges: [{source, target, rel, ...attrs}]}` |
 
