@@ -2,7 +2,7 @@
 Pydantic request/response models.
 Design reference: docs/System_Design_Document.md, Section 5 (API Design — FINAL).
 """
-from typing import Optional, Literal
+from typing import Any, Optional, Literal
 from pydantic import BaseModel
 
 
@@ -77,6 +77,30 @@ class RuntimeValue(BaseModel):
     value: str | None = None
     timestamp: str | None = None
     is_expected: bool = False
+    stage: str | None = None
+
+
+class PayloadSnapshot(BaseModel):
+    stage: Literal["source", "esb_input", "esb_output", "target", "response"]
+    system_id: str
+    data: dict[str, Any]
+    timestamp: str | None = None
+
+
+class PayloadTrace(BaseModel):
+    interface_id: str
+    correlation_id: str
+    direction: Literal["request", "response"] = "request"
+    payloads: list[PayloadSnapshot]
+
+
+class PayloadTraceImportResult(BaseModel):
+    inserted: int
+    updated: int
+    run_id: str
+    observed_field_count: int
+    expected_field_count: int
+    warnings: list[str] = []
 
 
 class IngestResult(BaseModel):
@@ -131,3 +155,4 @@ class RCAResult(BaseModel):
     divergence_at: Optional[str] = None
     rule: Optional[dict] = None
     path_values: list[dict] = []
+

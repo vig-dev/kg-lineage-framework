@@ -80,7 +80,8 @@ CREATE TABLE IF NOT EXISTS runtime_values (
     run_id TEXT NOT NULL,
     value TEXT,
     timestamp TEXT,
-    is_expected BOOLEAN DEFAULT 0
+    is_expected BOOLEAN DEFAULT 0,
+    stage TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_runtime_field_run ON runtime_values(field_id, run_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_runtime_value_kind

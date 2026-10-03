@@ -1,0 +1,22 @@
+{
+  "interface_id": "INT_01",
+  "correlation_id": "MSG-2026-000123",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "data": {"customerCategory": "VIP"}
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "data": {"customerCategory": "STANDARD"}
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "data": {"billingSegment": "STANDARD_POSTPAID"}
+    }
+  ]
+}

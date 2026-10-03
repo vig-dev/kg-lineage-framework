@@ -1,9 +1,6 @@
 """
 Lineage, impact, and root-cause analysis engines.
 
-STUB — full implementation is Phases 5, 6, 7 of the project checklist.
-Design reference: docs/System_Design_Document.md, Section 6 (algorithms).
-
 Kept as pure functions (graph, params) -> result so each is independently
 unit-testable without running the API.
 """

@@ -1,9 +1,6 @@
 """
 Knowledge graph construction: SQLite metadata -> NetworkX DiGraph.
 
-STUB — full implementation is Phase 4 of the project checklist.
-Design reference: docs/System_Design_Document.md, Section 2 (schema) & Section 4 (architecture).
-
 Node ID convention (see Section 2.1):
     System:         "{system_id}"                  e.g. "CRM"
     Field:          "{system_id}.{field_name}"      e.g. "CRM.customerTier"

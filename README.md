@@ -58,17 +58,18 @@ It models two legacy ESB interfaces:
 
 ## Swagger UI demonstration script
 
-Open `http://localhost:8000/docs`. For each endpoint, select **Try it out**, paste the
-matching JSON array from the seed file, then select **Execute**. Use this sequence:
+Open `http://localhost:8000/docs`. For the system and interface endpoints, select
+**Try it out**, paste the matching JSON array from the seed file, then select
+**Execute**. Use this sequence:
 
 1. `GET /health` — expect `{"status": "ok"}`.
 2. `POST /metadata/systems` — load `systems` from the seed. On a new database, expect `inserted: 5`.
 3. `POST /metadata/interfaces` — load `interfaces`. Explain that `INT_01` is a linear interface and `INT_02` has two sources and two targets.
 4. `POST /metadata/import-legacy-workbook/INT_01` — upload `INT_01_Legacy_ESB_Mapping_Sheets.xlsx` from `data/legacy_artifacts/mapping_sheets/`.
 5. `POST /metadata/import-legacy-workbook/INT_02` — upload `INT_02_Legacy_ESB_Mapping_Sheets.xlsx` from the same folder.
-6. `POST /metadata/runtime-values` — load `runtime_values` from the seed.
-7. `POST /graph/build` — build the graph from the imported legacy mapping artefacts.
-8. `GET /graph/export` — optionally show the typed graph nodes and relationships returned to the frontend.
+6. `POST /metadata/import-payload-trace` — upload `int_01_payload_trace.json` from `data/seed/` using the `trace_file` form field.
+7. `POST /graph/build` — build the graph from the imported legacy mapping artefacts and payload trace.
+8. `GET /graph/export?interface_id=INT_01` — optionally show the typed graph nodes and relationships returned to the frontend.
 
 ### Core capability checks
 
@@ -104,7 +105,7 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
    ```json
    {
      "field_id": "BILLING.billingSegment",
-     "run_id": "telecom-run-001",
+     "run_id": "MSG-2026-000123",
      "interface_id": "INT_01",
      "direction": "request"
    }
@@ -118,6 +119,21 @@ matching JSON array from the seed file, then select **Execute**. Use this sequen
 If you upload a revised mapping workbook again, the importer replaces only the earlier
 metadata it created for that interface. This demonstrates how revised legacy artefacts
 can be safely re-imported without leaving stale mappings in the graph.
+
+## Payload-based RCA demonstration
+
+The prototype can import one JSON file containing correlated source, ESB, and target
+payload snapshots. Its `correlation_id` becomes the RCA `run_id`, so this flow does
+not require manually authored runtime-value records.
+
+1. Import `data/seed/int_01_payload_trace.json` using
+   `POST /metadata/import-payload-trace` (file form field: `trace_file`).
+2. Run `POST /graph/build`.
+3. Run `POST /rca` for `BILLING.billingSegment`, `INT_01`, and run ID
+   `MSG-2026-000123`.
+
+The importer safely derives expectations for direct mappings and simple documented
+equality rules. Unsupported rule text is reported as a warning rather than executed.
 
 ## Database
 

@@ -1,21 +1,12 @@
-"""
-Scaffold test — confirms the test runner and DB layer both work before any
-real feature code is written. Run with: pytest backend/tests
-"""
+"""Database schema and foreign-key tests. Run with: pytest backend/tests."""
 import sqlite3
 import tempfile
 from pathlib import Path
 
 from app.db.connection import init_db, get_connection
 
-
-def test_runner_works():
-    """Trivial check that pytest itself is wired up correctly."""
-    assert 1 + 1 == 2
-
-
 def test_schema_applies_cleanly():
-    """Confirms schema.sql runs without error and creates all 7 expected tables."""
+    """Confirms schema.sql runs without error and creates all expected tables."""
     with tempfile.TemporaryDirectory() as tmp:
         db_path = Path(tmp) / "test.db"
         init_db(db_path)

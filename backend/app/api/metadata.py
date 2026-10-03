@@ -1,19 +1,16 @@
-"""
-Metadata ingestion endpoints. STUB — full implementation is Phase 2.
-Design reference: docs/System_Design_Document.md, Section 5.
-
-Each endpoint accepts a JSON array and upserts into the corresponding SQLite
-table (idempotent: re-posting the same id updates rather than duplicating).
-"""
+"""Metadata import and lookup endpoints for the demonstration workflow."""
 import sqlite3
+import json
 from io import BytesIO
 
 from fastapi import APIRouter, Body, File, HTTPException, Path, UploadFile
 
 from app.db.connection import get_connection
 from app.legacy.mapping_workbook import parse_mapping_workbook
+from app.legacy.payload_trace import parse_payload_trace
 from app.models.schemas import (
-    Field, FieldMapping, IngestResult, Interface, RoutingRule, Rule, RuntimeValue, System,
+    Field, FieldMapping, IngestResult, Interface, PayloadTrace, PayloadTraceImportResult,
+    RoutingRule, Rule, System,
     Transformation,
 )
 
@@ -52,6 +49,7 @@ def load_systems(items: list[System] = Body(openapi_examples={"telecom_demo": {"
     {"id": "ESB", "name": "Integration ESB", "type": "hub", "description": "Enterprise service bus"},
     {"id": "BILLING", "name": "Billing Platform", "type": "target", "description": "Postpaid billing application"},
     {"id": "ORDERMGMT", "name": "Order Management", "type": "target", "description": "Order fulfilment application"},
+    {"id": "FSM", "name": "Field Service Management", "type": "target", "description": "Field-service platform"},
 ]}})):
     return _upsert("systems", items, ("id", "name", "type", "description"))
 
@@ -65,9 +63,11 @@ def get_systems():
 
 
 @router.post("/interfaces", response_model=IngestResult)
-def load_interfaces(items: list[Interface] = Body(openapi_examples={"telecom_demo": {"summary": "Two ESB interfaces", "value": [
+def load_interfaces(items: list[Interface] = Body(openapi_examples={"telecom_demo": {"summary": "Four ESB interfaces", "value": [
     {"id": "INT_01", "name": "Customer Profile Synchronisation", "protocol": "SOAP over JMS", "description": "Customer profile update to Billing", "participants": [{"system_id": "CCARE", "role": "source"}, {"system_id": "ESB", "role": "middleware"}, {"system_id": "BILLING", "role": "target"}]},
     {"id": "INT_02", "name": "Customer Order Submission", "protocol": "REST to ESB / JMS fan-out", "description": "Order submission to Order Management and Billing", "participants": [{"system_id": "CCARE", "role": "source"}, {"system_id": "CMOB", "role": "source"}, {"system_id": "ESB", "role": "middleware"}, {"system_id": "ORDERMGMT", "role": "target"}, {"system_id": "BILLING", "role": "target"}]},
+    {"id": "INT_03", "name": "Service Request Dispatch", "protocol": "REST via ESB", "description": "Service requests sent to Field Service Management", "participants": [{"system_id": "CCARE", "role": "source"}, {"system_id": "ESB", "role": "middleware"}, {"system_id": "FSM", "role": "target"}]},
+    {"id": "INT_04", "name": "Service Appointment Update", "protocol": "REST via ESB", "description": "Appointment updates sent to Field Service Management", "participants": [{"system_id": "CCARE", "role": "source"}, {"system_id": "ESB", "role": "middleware"}, {"system_id": "FSM", "role": "target"}]},
 ]}})):
     inserted = updated = 0
     try:
@@ -123,23 +123,19 @@ def get_interface(interface_id: str = Path(..., examples={"int_02": {"summary": 
     return _read_interface(interface_id)
 
 
-@router.post("/fields", response_model=IngestResult)
-def load_fields(items: list[Field] = Body(openapi_examples={"single_field": {"summary": "A field from INT_01", "value": [{"id": "CCARE.customerCategory", "name": "customerCategory", "data_type": "string", "system_id": "CCARE", "description": "Customer segment from Customer Care"}]}})):
+def _store_fields(items: list[Field]) -> IngestResult:
     return _upsert("fields", items, ("id", "name", "data_type", "system_id", "description"))
 
 
-@router.post("/transformations", response_model=IngestResult)
-def load_transformations(items: list[Transformation] = Body(openapi_examples={"category_normalization": {"summary": "Customer category rule", "value": [{"id": "NormalizeCustomerCategory", "name": "Normalize Customer Category", "interface_id": "INT_01", "sequence_order": 1, "logic_summary": "Map VIP to PREMIUM before publishing"}]}})):
+def _store_transformations(items: list[Transformation]) -> IngestResult:
     return _upsert("transformations", items, ("id", "name", "interface_id", "sequence_order", "logic_summary"))
 
 
-@router.post("/mappings", response_model=IngestResult)
-def load_mappings(items: list[FieldMapping] = Body(openapi_examples={"category_mapping": {"summary": "Conditional mapping with mandatory flags", "value": [{"id": "map-001", "source_field_id": "CCARE.customerCategory", "target_field_id": "ESB.customerCategory", "via_transformation_id": "NormalizeCustomerCategory", "mapping_type": "conditional", "source_mandatory": True, "target_mandatory": True}]}})):
+def _store_mappings(items: list[FieldMapping]) -> IngestResult:
     return _upsert("field_mappings", items, ("id", "source_field_id", "target_field_id", "via_transformation_id", "mapping_type", "source_mandatory", "target_mandatory", "message_leg", "direction"))
 
 
-@router.post("/rules", response_model=IngestResult)
-def load_rules(items: list[Rule] = Body(openapi_examples={"vip_rule": {"summary": "VIP normalization rule", "value": [{"id": "rule-normalize-category", "name": "VIP category normalization", "condition_expr": "customerCategory == 'VIP'", "action_expr": "customerCategory = 'PREMIUM'", "transformation_id": "NormalizeCustomerCategory"}]}})):
+def _store_rules(items: list[Rule]) -> IngestResult:
     return _upsert("rules", items, ("id", "name", "condition_expr", "action_expr", "transformation_id"))
 
 
@@ -147,16 +143,38 @@ def load_routing_rules(items: list[RoutingRule]):
     return _upsert("routing_rules", items, ("id", "interface_id", "condition_expr", "action_expr", "description"))
 
 
-@router.post("/runtime-values", response_model=IngestResult)
-def load_runtime_values(items: list[RuntimeValue] = Body(openapi_examples={"rca_demo": {"summary": "Expected and actual values for RCA", "value": [
-    {"id": "rv-001", "field_id": "CCARE.customerCategory", "run_id": "telecom-run-001", "value": "VIP", "is_expected": True},
-    {"id": "rv-002", "field_id": "CCARE.customerCategory", "run_id": "telecom-run-001", "value": "VIP", "is_expected": False},
-    {"id": "rv-003", "field_id": "ESB.customerCategory", "run_id": "telecom-run-001", "value": "PREMIUM", "is_expected": True},
-    {"id": "rv-004", "field_id": "ESB.customerCategory", "run_id": "telecom-run-001", "value": "STANDARD", "is_expected": False},
-    {"id": "rv-005", "field_id": "BILLING.billingSegment", "run_id": "telecom-run-001", "value": "PREMIUM_POSTPAID", "is_expected": True},
-    {"id": "rv-006", "field_id": "BILLING.billingSegment", "run_id": "telecom-run-001", "value": "STANDARD_POSTPAID", "is_expected": False},
-]}})):
-    return _upsert("runtime_values", items, ("id", "field_id", "run_id", "value", "timestamp", "is_expected"))
+@router.post("/import-payload-trace", response_model=PayloadTraceImportResult, summary="Import one correlated source/ESB/target payload trace")
+async def import_payload_trace(
+    trace_file: UploadFile = File(description="JSON file containing one interface payload trace and correlation_id"),
+):
+    """Import payload snapshots and derive safe design expectations for supported rules."""
+    if not trace_file.filename or not trace_file.filename.lower().endswith(".json"):
+        raise HTTPException(status_code=422, detail="Upload a .json payload trace")
+    try:
+        trace = PayloadTrace.model_validate(json.loads(await trace_file.read()))
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid payload trace: {exc}") from exc
+    try:
+        with get_connection() as conn:
+            exists = conn.execute("SELECT 1 FROM interfaces WHERE id = ?", (trace.interface_id,)).fetchone()
+            if exists is None:
+                raise HTTPException(status_code=404, detail="interface_id not found")
+            parsed = parse_payload_trace(trace, conn)
+            conn.execute("DELETE FROM runtime_values WHERE run_id = ?", (parsed.run_id,))
+            conn.executemany(
+                "INSERT INTO runtime_values (id, field_id, run_id, value, timestamp, is_expected, stage) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [(item.id, item.field_id, item.run_id, item.value, item.timestamp, item.is_expected, item.stage)
+                 for item in parsed.runtime_values],
+            )
+            conn.commit()
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=422, detail=f"Payload trace integrity error: {exc}") from exc
+    return PayloadTraceImportResult(
+        inserted=len(parsed.runtime_values), updated=0, run_id=parsed.run_id,
+        observed_field_count=parsed.observed_field_count,
+        expected_field_count=parsed.expected_field_count, warnings=parsed.warnings,
+    )
 
 
 def _clear_previous_workbook_import(interface_id: str) -> None:
@@ -184,8 +202,8 @@ async def import_legacy_workbook(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     _clear_previous_workbook_import(interface_id)
-    load_fields(parsed.fields)
-    load_transformations(parsed.transformations)
-    load_rules(parsed.rules)
+    _store_fields(parsed.fields)
+    _store_transformations(parsed.transformations)
+    _store_rules(parsed.rules)
     load_routing_rules(parsed.routing_rules)
-    return load_mappings(parsed.mappings)
+    return _store_mappings(parsed.mappings)
