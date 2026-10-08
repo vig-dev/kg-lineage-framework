@@ -1,0 +1,37 @@
+{
+  "interface_id": "INT_03",
+  "correlation_id": "WO-2026-000301",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-08T11:00:00Z",
+      "data": {
+        "workOrderReference": "WO-55018",
+        "customerId": "CUST-10042",
+        "contactName": "Asha Menon"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-08T11:00:01Z",
+      "data": {
+        "workOrderReference": "WO-55018-INVALID",
+        "customerId": "CUST-10042",
+        "contactName": "Asha Menon"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "FSM",
+      "timestamp": "2026-10-08T11:00:02Z",
+      "data": {
+        "workOrderReference": "WO-55018-INVALID",
+        "customerId": "CUST-10042",
+        "contactName": "Asha Menon"
+      }
+    }
+  ]
+}

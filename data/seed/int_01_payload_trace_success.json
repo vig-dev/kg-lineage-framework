@@ -1,0 +1,31 @@
+{
+  "interface_id": "INT_01",
+  "correlation_id": "MSG-2026-000124",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-08T10:30:00Z",
+      "data": {
+        "customerCategory": "VIP"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-08T10:30:01Z",
+      "data": {
+        "customerCategory": "PREMIUM"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-10-08T10:30:02Z",
+      "data": {
+        "billingSegment": "PREMIUM_POSTPAID"
+      }
+    }
+  ]
+}
