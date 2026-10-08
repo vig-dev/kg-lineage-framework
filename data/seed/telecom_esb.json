@@ -5,12 +5,16 @@
     {"id":"ESB","name":"Integration ESB","type":"hub","description":"Legacy enterprise service bus"},
     {"id":"BILLING","name":"Billing Platform","type":"target","description":"Postpaid billing and rating application"},
     {"id":"ORDERMGMT","name":"Order Management","type":"target","description":"Order fulfilment application"},
-    {"id":"FSM","name":"Field Service Management","type":"target","description":"Field-work-order management application"}
+    {"id":"FSM","name":"Field Service Management","type":"target","description":"Field-work-order management application"},
+    {"id":"CRM","name":"Customer Relationship Management","type":"source","description":"Legacy CRM platform that owns customer contact preferences"},
+    {"id":"APIM","name":"API Management Platform","type":"application","description":"Enterprise API-management platform for governed customer-profile event publication"}
   ],
   "interfaces": [
     {"id":"INT_01","name":"Customer Profile Synchronisation","protocol":"SOAP over JMS","description":"Legacy interface design document: Customer Care publishes profile changes through the ESB to Billing.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"BILLING","role":"target"}]},
     {"id":"INT_02","name":"Customer Order Submission","protocol":"REST to ESB / JMS fan-out","description":"Legacy mapping sheet: Customer Care and Mobile App submit orders through the ESB to Order Management and Billing.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"CMOB","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"ORDERMGMT","role":"target"},{"system_id":"BILLING","role":"target"}]},
     {"id":"INT_03","name":"Create Work Order","protocol":"REST to ESB / JMS","description":"Legacy mapping sheet: Customer Care creates field-service work orders through the ESB.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"FSM","role":"target"}]},
-    {"id":"INT_04","name":"Update Work Order","protocol":"REST to ESB / JMS","description":"Legacy mapping sheet: Customer Care updates field-service work orders through the ESB.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"FSM","role":"target"}]}
+    {"id":"INT_04","name":"Update Work Order","protocol":"REST to ESB / JMS","description":"Legacy mapping sheet: Customer Care updates field-service work orders through the ESB.","participants":[{"system_id":"CCARE","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"FSM","role":"target"}]},
+    {"id":"INT_05","name":"Customer Contact Preference Synchronisation","protocol":"REST to ESB / JMS","description":"Legacy mapping sheet: CRM synchronises customer contact preferences through the ESB to Customer Care.","participants":[{"system_id":"CRM","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"CCARE","role":"target"}]},
+    {"id":"INT_06","name":"Customer Profile Event Publication","protocol":"REST to ESB / HTTPS","description":"Legacy mapping sheet: CRM publishes governed customer-profile events through the ESB to the API Management Platform.","participants":[{"system_id":"CRM","role":"source"},{"system_id":"ESB","role":"middleware"},{"system_id":"APIM","role":"target"}]}
   ]
 }

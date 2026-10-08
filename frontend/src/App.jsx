@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import ReactFlow, { Background, Controls, Handle, MiniMap, Position } from 'reactflow'
+import ReactFlow, { Background, Controls, Handle, MarkerType, MiniMap, Position } from 'reactflow'
 import 'reactflow/dist/style.css'
 import './app.css'
 import InterfaceWorkbench from './InterfaceWorkbench.jsx'
@@ -8,28 +8,33 @@ import IntegrationManager from './IntegrationManager.jsx'
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 const roleLabels = { source: 'Source application', target: 'Target application' }
 
+function NodeHandles({ type, position, prefix, count = 0 }) {
+  return Array.from({ length: count }, (_, index) => <Handle key={`${prefix}-${index}`} id={`${prefix}-${index}`} type={type} position={position} style={{ top: `${((index + 1) / (count + 1)) * 100}%` }} />)
+}
+
 function SystemNode({ data }) {
   return <div className={`system-node ${data.role}`}>
-    <Handle type="target" position={Position.Left} />
+    <NodeHandles type="target" position={Position.Left} prefix="in" count={data.inboundPorts} />
     <div className="node-type">{roleLabels[data.role] || 'Application'}</div>
     <strong>{data.label}</strong><span>{data.id}</span>
-    <Handle type="source" position={Position.Right} />
+    <NodeHandles type="source" position={Position.Right} prefix="out" count={data.outboundPorts} />
   </div>
 }
 
 function InterfaceNode({ data }) {
   return <div className="interface-node">
-    <Handle type="target" position={Position.Left} />
+    <NodeHandles type="target" position={Position.Left} prefix="in" count={data.inboundPorts} />
     <strong>{data.id}</strong><span>{data.label}</span>
-    <Handle type="source" position={Position.Right} />
+    <NodeHandles type="source" position={Position.Right} prefix="out" count={data.outboundPorts} />
   </div>
 }
 
 const nodeTypes = { system: SystemNode, interface: InterfaceNode }
 
-function systemRole(system, interfaces) {
-  const roles = interfaces.flatMap((item) => item.participants.filter((p) => p.system_id === system.id).map((p) => p.role))
-  return roles.includes('source') ? 'source' : 'target'
+function rolesForSystem(system, interfaces) {
+  return [...new Set(interfaces.flatMap((item) => item.participants
+    .filter((participant) => participant.system_id === system.id && participant.role !== 'middleware')
+    .map((participant) => participant.role)))]
 }
 
 function buildTopology(systems, interfaces, filter) {
@@ -37,24 +42,62 @@ function buildTopology(systems, interfaces, filter) {
   const shownInterfaces = interfaces.filter((item) => !term || [item.id, item.name, item.description, item.protocol, ...item.participants.map((p) => p.system_id)]
     .filter(Boolean).some((value) => value.toLowerCase().includes(term)))
   const systemIds = new Set(shownInterfaces.flatMap((item) => item.participants.filter((p) => p.role !== 'middleware').map((p) => p.system_id)))
-  const shownSystems = systems.filter((system) => systemIds.has(system.id))
-  const columns = ['source', 'target'].map((role) => shownSystems.filter((system) => systemRole(system, shownInterfaces) === role))
-  const systemNodes = columns.flatMap((column, columnIndex) => column.map((system, rowIndex) => ({
-    id: `system:${system.id}`, type: 'system',
-    position: { x: 70 + columnIndex * 840, y: 120 + rowIndex * 165 },
-    data: { ...system, role: systemRole(system, shownInterfaces), kind: 'system', label: system.name },
-  })))
-  const interfaceNodes = shownInterfaces.map((item, index) => {
-    // Each integration gets its own row so labels never overlap in the topology.
-    return { id: `interface:${item.id}`, type: 'interface', position: { x: 490, y: 65 + index * 145 }, data: { ...item, kind: 'interface', label: item.name } }
+  const shownSystems = systems.filter((system) => systemIds.has(system.id)).sort((left, right) => left.id.localeCompare(right.id))
+  const displaySystems = shownSystems.flatMap((system) => rolesForSystem(system, shownInterfaces).map((role) => ({ system, role, key: `${system.id}:${role}` })))
+  const interfaceSpacing = 170
+  const interfaceY = (index) => 75 + index * interfaceSpacing
+  const participantLinks = shownInterfaces.flatMap((item, interfaceIndex) => item.participants
+    .filter((participant) => participant.role !== 'middleware')
+    .map((participant) => ({ ...participant, interfaceId: item.id, interfaceIndex })))
+  const systemY = (system, role) => {
+    const linkedRows = participantLinks.filter((link) => link.system_id === system.id && link.role === role).map((link) => interfaceY(link.interfaceIndex))
+    return linkedRows.length ? linkedRows.reduce((total, value) => total + value, 0) / linkedRows.length : 75
+  }
+  const systemNodeY = new Map()
+  for (const role of ['source', 'target']) {
+    let previousY = -Infinity
+    displaySystems.filter((item) => item.role === role).sort((left, right) => systemY(left.system, role) - systemY(right.system, role)).forEach((item) => {
+      const y = Math.max(systemY(item.system, role), previousY + 130)
+      systemNodeY.set(item.key, y)
+      previousY = y
+    })
+  }
+  const systemNodes = displaySystems.map(({ system, role, key }) => {
+    const links = participantLinks.filter((link) => link.system_id === system.id && link.role === role)
+    const outboundPorts = role === 'source' ? links.length : 0
+    const inboundPorts = role === 'target' ? links.length : 0
+    return {
+      id: `system:${key}`, type: 'system',
+      position: { x: role === 'source' ? 70 : 1010, y: systemNodeY.get(key) },
+      data: { ...system, role, kind: 'system', label: system.name, inboundPorts, outboundPorts },
+    }
   })
-  const edges = shownInterfaces.flatMap((item) => item.participants.filter((participant) => participant.role !== 'middleware').map((participant) => ({
-    id: `${item.id}:${participant.system_id}:${participant.role}`,
-    source: participant.role === 'source' ? `system:${participant.system_id}` : `interface:${item.id}`,
-    target: participant.role === 'source' ? `interface:${item.id}` : `system:${participant.system_id}`,
-    type: 'smoothstep', className: `topology-edge ${participant.role}`,
-  })))
-  return { nodes: [...systemNodes, ...interfaceNodes], edges, shownInterfaces, shownSystems, height: Math.max(650, shownInterfaces.length * 145 + 120) }
+  const interfaceNodes = shownInterfaces.map((item, index) => {
+    const participants = participantLinks.filter((link) => link.interfaceId === item.id)
+    return { id: `interface:${item.id}`, type: 'interface', position: { x: 535, y: interfaceY(index) }, data: { ...item, kind: 'interface', label: item.name, inboundPorts: participants.filter((link) => link.role === 'source').length, outboundPorts: participants.filter((link) => link.role === 'target').length } }
+  })
+  const portUse = new Map()
+  const nextPort = (nodeId, direction) => {
+    const key = `${nodeId}:${direction}`
+    const index = portUse.get(key) || 0
+    portUse.set(key, index + 1)
+    return `${direction}-${index}`
+  }
+  const edges = participantLinks.map((participant) => {
+    const systemId = `system:${participant.system_id}:${participant.role}`
+    const interfaceId = `interface:${participant.interfaceId}`
+    const isSource = participant.role === 'source'
+    return {
+      id: `${participant.interfaceId}:${participant.system_id}:${participant.role}`,
+      source: isSource ? systemId : interfaceId,
+      target: isSource ? interfaceId : systemId,
+      sourceHandle: nextPort(isSource ? systemId : interfaceId, 'out'),
+      targetHandle: nextPort(isSource ? interfaceId : systemId, 'in'),
+      type: 'smoothstep', pathOptions: { borderRadius: 18, offset: 26 }, className: `topology-edge ${participant.role}`,
+      markerEnd: { type: MarkerType.ArrowClosed, color: participant.role === 'source' ? '#17816a' : '#b75519' },
+    }
+  })
+  return { nodes: [...systemNodes, ...interfaceNodes], edges, shownInterfaces, shownSystems, height: Math.max(650, shownInterfaces.length * interfaceSpacing + 90) }
 }
 
 function App() {
