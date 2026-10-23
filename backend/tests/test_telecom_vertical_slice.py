@@ -5,7 +5,10 @@ from pathlib import Path
 
 from app.db.connection import get_connection, init_db
 from app.graph.builder import build_graph
-from app.graph.engines import batch_impact, impact, lineage, root_cause
+from app.graph.engines import (
+    batch_impact, dependency_hotspots, hotspot_neighborhood, impact,
+    interface_mismatches, lineage, root_cause,
+)
 from app.legacy.mapping_workbook import parse_mapping_workbook
 from app.legacy.payload_trace import parse_payload_trace
 from app.models.schemas import PayloadTrace
@@ -95,6 +98,19 @@ def test_prepared_workbooks_support_lineage_impact_and_rca(tmp_path):
     assert {"ESB.customerCategory", "BILLING.billingSegment"}.issubset(
         impact(graph, "CCARE.customerCategory", "request")
     )
+    hotspots = {item["field_id"]: item for item in dependency_hotspots(order_graph, "request")}
+    assert hotspots["ESB.orderReference"] == {
+        "field_id": "ESB.orderReference", "interface_ids": ["INT_02"],
+        "upstream_count": 2, "downstream_count": 2, "direct_input_count": 2,
+        "direct_fan_out": 2, "dependency_score": 4,
+    }
+    neighborhood = hotspot_neighborhood(order_graph, "ESB.orderReference", "request")
+    assert neighborhood["focus_field"] == "ESB.orderReference"
+    assert {node["field_id"] for node in neighborhood["nodes"]} == {
+        "CCARE.orderReference", "CMOB.orderReference", "ESB.orderReference",
+        "ORDERMGMT.orderReference", "BILLING.orderReference",
+    }
+    assert next(node for node in neighborhood["nodes"] if node["field_id"] == "ESB.orderReference")["interface_ids"] == ["INT_02"]
     batch = batch_impact(order_graph, ["CCARE.orderReference", "CMOB.orderReference"], "request")
     assert {"ESB.orderReference", "ORDERMGMT.orderReference", "BILLING.orderReference"}.issubset(batch["impacted_fields"])
 
@@ -104,6 +120,10 @@ def test_prepared_workbooks_support_lineage_impact_and_rca(tmp_path):
     assert result["path_values"][1] == {
         "field_id": "ESB.customerCategory", "expected": "PREMIUM", "actual": "STANDARD",
     }
+    assert interface_mismatches(graph, "payload-run-001") == [
+        {"field_id": "BILLING.billingSegment", "expected": "PREMIUM_POSTPAID", "actual": "STANDARD_POSTPAID", "stage": "target"},
+        {"field_id": "ESB.customerCategory", "expected": "PREMIUM", "actual": "STANDARD", "stage": "esb_output"},
+    ]
 
 
 def test_payload_trace_derives_expected_values_from_prepared_workbook(tmp_path):

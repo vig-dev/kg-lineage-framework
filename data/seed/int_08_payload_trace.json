@@ -1,0 +1,37 @@
+{
+  "interface_id": "INT_08",
+  "correlation_id": "ACT-2026-000801",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "PROVISIONING",
+      "timestamp": "2026-10-23T11:30:00Z",
+      "data": {"serviceId": "SRV-884210", "customerId": "CUST-10042", "activationReference": "ACT-550018"}
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T11:30:01Z",
+      "data": {"serviceId": "SRV-884210", "customerId": "CUST-10042", "activationReference": "ACT-550018"}
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-10-23T11:30:02Z",
+      "data": {"serviceId": "SRV-884210", "customerId": "CUST-10042"}
+    },
+    {
+      "stage": "target",
+      "system_id": "CRM",
+      "timestamp": "2026-10-23T11:30:02Z",
+      "data": {"serviceId": "SRV-884210", "customerId": "CUST-10042", "activationReference": "ACT-550018"}
+    },
+    {
+      "stage": "target",
+      "system_id": "CUSTOMER360",
+      "timestamp": "2026-10-23T11:30:03Z",
+      "data": {"serviceId": "SRV-884210", "customerId": "CUST-10042"}
+    }
+  ]
+}

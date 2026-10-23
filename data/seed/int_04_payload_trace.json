@@ -1,0 +1,76 @@
+{
+  "interface_id": "INT_04",
+  "correlation_id": "WO-2026-000401",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-09T09:15:00Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "updateType": "RESCHEDULE",
+        "priority": "P2",
+        "appointmentStart": "2026-10-12T10:00:00+05:30",
+        "appointmentEnd": "2026-10-12T12:00:00+05:30",
+        "serviceAddress": "42 MG Road, Bengaluru, KA 560001",
+        "contactName": "Anita Rao",
+        "contactNumber": "+919812345678",
+        "faultCode": "FT-LOS-001",
+        "equipmentId": "ONT-BLR-009821",
+        "technicianSkillCode": "FIBRE-L2",
+        "cancellationReason": "",
+        "updateRemarks": "Customer requested a morning appointment.",
+        "requestedBy": "CCARE_AGENT_104",
+        "requestTimestamp": "2026-10-09T14:45:00+05:30"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-09T09:15:01Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421-X",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "updateType": "RESCHEDULE",
+        "priority": "P2",
+        "appointmentStart": "2026-10-12T04:30:00Z",
+        "appointmentEnd": "2026-10-12T06:30:00Z",
+        "serviceAddress": "42 MG Road, Bengaluru, KA 560001",
+        "contactName": "Anita Rao",
+        "contactNumber": "+919812345678",
+        "faultCode": "FT-LOS-001",
+        "equipmentId": "ONT-BLR-009821",
+        "technicianSkillCode": "FIBRE-L2",
+        "cancellationReason": "",
+        "updateRemarks": "Customer requested a morning appointment.",
+        "requestedBy": "CCARE_AGENT_104",
+        "requestTimestamp": "2026-10-09T09:15:00Z"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "FSM",
+      "timestamp": "2026-10-09T09:15:02Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421-X",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "updateType": "RESCHEDULE",
+        "priority": "P2",
+        "appointmentStart": "2026-10-12T04:30:00Z",
+        "appointmentEnd": "2026-10-12T06:30:00Z",
+        "serviceAddress": "42 MG Road, Bengaluru, KA 560001",
+        "contactName": "Anita Rao",
+        "contactNumber": "+919812345678",
+        "faultCode": "FT-LOS-001",
+        "equipmentId": "ONT-BLR-009821",
+        "technicianSkillCode": "FIBRE-L2",
+        "cancellationReason": "",
+        "updateRemarks": "Customer requested a morning appointment.",
+        "requestedBy": "CCARE_AGENT_104",
+        "requestTimestamp": "2026-10-09T09:15:00Z"
+      }
+    }
+  ]
+}

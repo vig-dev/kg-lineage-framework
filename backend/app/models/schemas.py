@@ -114,6 +114,41 @@ class GraphBuildResult(BaseModel):
     build_time_ms: float
 
 
+class HotspotMetric(BaseModel):
+    field_id: str
+    interface_ids: list[str]
+    upstream_count: int
+    downstream_count: int
+    direct_input_count: int
+    direct_fan_out: int
+    dependency_score: int
+
+
+class HotspotGraphNode(BaseModel):
+    field_id: str
+    kind: Literal["upstream", "focus", "downstream"]
+    interface_ids: list[str]
+
+
+class HotspotGraphEdge(BaseModel):
+    source: str
+    target: str
+    mapping_type: str
+
+
+class HotspotNeighborhood(BaseModel):
+    focus_field: str
+    nodes: list[HotspotGraphNode]
+    edges: list[HotspotGraphEdge]
+
+
+class HotspotResult(BaseModel):
+    interface_id: Optional[str] = None
+    direction: Literal["request", "response", "all"]
+    hotspots: list[HotspotMetric]
+    neighborhood: HotspotNeighborhood
+
+
 class LineageResult(BaseModel):
     field_id: str
     path: list[str]  # origin-first order
@@ -155,4 +190,17 @@ class RCAResult(BaseModel):
     divergence_at: Optional[str] = None
     rule: Optional[dict] = None
     path_values: list[dict] = []
+
+
+class RCAInterfaceRequest(BaseModel):
+    run_id: str
+    interface_id: str
+    direction: Literal["request", "response", "all"] = "request"
+
+
+class RCAInterfaceResult(BaseModel):
+    interface_id: str
+    run_id: str
+    mismatch_count: int
+    mismatches: list[dict]
 

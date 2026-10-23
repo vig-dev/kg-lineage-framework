@@ -1,20 +1,20 @@
 """
 Knowledge graph construction: SQLite metadata -> NetworkX DiGraph.
 
-Node ID convention (see Section 2.1):
+Node ID convention:
     System:         "{system_id}"                  e.g. "CRM"
     Field:          "{system_id}.{field_name}"      e.g. "CRM.customerTier"
     Interface:      "{interface_id}"
     Transformation: "{transformation_id}"
     Rule:           "{rule_id}"
 
-All nodes carry a `type` attribute; edges carry a `rel` attribute (see Section 2.2).
+All nodes carry a `type` attribute; edges carry a `rel` attribute.
 """
 import networkx as nx
 
 
 def build_graph(conn, interface_id: str | None = None) -> nx.DiGraph:
-    """Build the full graph or the graph for one interface."""
+
     graph = nx.DiGraph()
 
     for row in conn.execute("SELECT * FROM systems"):

@@ -1,0 +1,61 @@
+{
+  "interface_id": "INT_04",
+  "correlation_id": "WO-2026-000402",
+  "direction": "response",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "FSM",
+      "timestamp": "2026-10-09T09:15:20Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "workOrderStatus": "RESCHEDULED",
+        "updateResult": "SUCCESS",
+        "assignedTechnicianId": "TECH-BLR-451",
+        "scheduledStart": "2026-10-12T04:30:00Z",
+        "scheduledEnd": "2026-10-12T06:30:00Z",
+        "cancellationCode": "",
+        "failureCode": "",
+        "failureMessage": "",
+        "updateTimestamp": "2026-10-09T09:15:20Z"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-09T09:15:21Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421-STALE",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "workOrderStatus": "RESCHEDULED",
+        "updateResult": "SUCCESS",
+        "assignedTechnicianId": "TECH-BLR-451",
+        "scheduledStart": "2026-10-12T04:30:00Z",
+        "scheduledEnd": "2026-10-12T06:30:00Z",
+        "cancellationCode": "",
+        "failureCode": "",
+        "failureMessage": "",
+        "updateTimestamp": "2026-10-09T09:15:20Z"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-09T09:15:22Z",
+      "data": {
+        "workOrderReference": "WO-2026-00421-STALE",
+        "fsmWorkOrderId": "FSM-WO-88310",
+        "workOrderStatus": "RESCHEDULED",
+        "updateResult": "SUCCESS",
+        "assignedTechnicianId": "TECH-BLR-451",
+        "scheduledStart": "2026-10-12T04:30:00Z",
+        "scheduledEnd": "2026-10-12T06:30:00Z",
+        "cancellationCode": "",
+        "failureCode": "",
+        "failureMessage": "",
+        "updateTimestamp": "2026-10-09T09:15:20Z"
+      }
+    }
+  ]
+}

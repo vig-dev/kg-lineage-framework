@@ -13,6 +13,7 @@ for a small telecom + ESB demonstration dataset.
 ```
 backend/    FastAPI service: metadata ingestion, graph construction, analysis engines
 frontend/   React + React Flow visualization
+kg-explorer/ Separate React + React Flow complete-KG explorer
 data/       Versioned telecom seed data and future synthetic evaluation datasets
 docs/       System design and project checklist
 ```
@@ -28,9 +29,10 @@ From the repository root, run this single command:
 docker-compose up --build
 ```
 
-Keep that terminal open while demonstrating. Docker starts both services:
+Keep that terminal open while demonstrating. Docker starts the services:
 
 - Frontend: `http://localhost:5173`
+- Complete KG explorer: `http://localhost:5174`
 - Backend health check: `http://localhost:8000/health`
 - Interactive API demonstration: `http://localhost:8000/docs`
 

@@ -21,7 +21,9 @@ export default function AnalysisVisual({ analysis, selectedField, mappings, inte
   const details = useMemo(() => modeDetails(analysis, selectedField), [analysis, selectedField])
   const { nodes, edges } = useMemo(() => {
     const fields = [...new Set(details.fields.filter(Boolean))]
-    const roleOrder = { source: 0, middleware: 1, target: 2 }
+    const roleOrder = direction === 'response'
+      ? { target: 0, middleware: 1, source: 2 }
+      : { source: 0, middleware: 1, target: 2 }
     const groups = fields.reduce((result, field) => {
       const systemId = field.split('.')[0]
       const role = roleForSystem(systemId, interfaceInfo.participants)
@@ -35,11 +37,17 @@ export default function AnalysisVisual({ analysis, selectedField, mappings, inte
     const fieldSet = new Set(fields)
     const edgeList = mappings.filter((mapping) => fieldSet.has(mapping.source) && fieldSet.has(mapping.target)).map((mapping) => ({ id: `visual:${mapping.id}`, source: mapping.source, target: mapping.target, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed, color: details.color }, style: { stroke: details.color, strokeWidth: 2.5 }, animated: analysis.kind !== 'rca', label: mapping.mapping_type === 'direct' ? '' : mapping.mapping_type, labelStyle: { fill: details.color, fontSize: 10, fontWeight: 700 } }))
     return { nodes: nodeList, edges: edgeList }
-  }, [analysis.kind, details, interfaceInfo.participants, mappings, selectedField])
+  }, [analysis.kind, details, direction, interfaceInfo.participants, mappings, selectedField])
 
   const sourceSystems = interfaceInfo.participants.filter((item) => item.role === 'source').map((item) => item.system_id).join(', ')
   const targetSystems = interfaceInfo.participants.filter((item) => item.role === 'target').map((item) => item.system_id).join(', ')
+  const flowDescription = direction === 'response'
+    ? `${targetSystems} → ESB → ${sourceSystems}`
+    : `${sourceSystems} → ESB → ${targetSystems}`
+  const laneLabels = direction === 'response'
+    ? ['Target fields', 'ESB transformation layer', 'Source fields']
+    : ['Source fields', 'ESB transformation layer', 'Target fields']
   const visualKey = `${analysis.kind}:${selectedField}:${details.fields.join('|')}:${direction}`
   if (analysis.error) return null
-  return <section className="analysis-visual"><div className="visual-header"><div><p className="eyebrow">Visual explanation</p><h2>{details.title}</h2><p>{details.text}</p></div><span className={`visual-key ${analysis.kind}`}>{analysis.kind === 'lineage' ? 'Green: upstream' : analysis.kind === 'impact' ? 'Orange: downstream' : 'Red: divergence'}</span></div><div className="interface-context"><span><b>{interfaceInfo.id}</b> · {interfaceInfo.name}</span><span>{interfaceInfo.protocol || 'Protocol not recorded'}</span><span>{direction} flow</span><span>{sourceSystems} → ESB → {targetSystems}</span></div><div className="visual-lanes"><span>Source fields</span><span>ESB transformation layer</span><span>Target fields</span></div><div className="visual-canvas">{nodes.length ? <ReactFlow key={visualKey} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.4} maxZoom={1.3} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}><Background gap={20} color="#dce5ef" /><Controls showInteractive={false} /></ReactFlow> : <div className="empty-state">No field path is available to visualise.</div>}</div></section>
+  return <section className="analysis-visual"><div className="visual-header"><div><p className="eyebrow">Visual explanation</p><h2>{details.title}</h2><p>{details.text}</p></div><span className={`visual-key ${analysis.kind}`}>{analysis.kind === 'lineage' ? 'Green: upstream' : analysis.kind === 'impact' ? 'Orange: downstream' : 'Red: divergence'}</span></div><div className="interface-context"><span><b>{interfaceInfo.id}</b> · {interfaceInfo.name}</span><span>{interfaceInfo.protocol || 'Protocol not recorded'}</span><span>{direction} flow</span><span>{flowDescription}</span></div><div className="visual-lanes">{laneLabels.map((label) => <span key={label}>{label}</span>)}</div><div className="visual-canvas">{nodes.length ? <ReactFlow key={visualKey} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.4} maxZoom={1.3} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}><Background gap={20} color="#dce5ef" /><Controls showInteractive={false} /></ReactFlow> : <div className="empty-state">No field path is available to visualise.</div>}</div></section>
 }

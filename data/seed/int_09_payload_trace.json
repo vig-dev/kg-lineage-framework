@@ -1,0 +1,46 @@
+{
+  "interface_id": "INT_09",
+  "correlation_id": "DS-2026-000901",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "DIGITALSALES",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "digitalOrderId": "DS-ORD-55018",
+        "customerId": "CUST-10042",
+        "orderTimestamp": "2026-10-23T18:50:00+05:30",
+        "orderAmountPaise": "899900",
+        "customerTier": "GOLD",
+        "promoCode": "diwali25",
+        "deliveryAddress": "42 MG Road\nBengaluru 560001",
+        "paymentMethod": "CARD",
+        "paymentToken": "tok_9ac17f",
+        "requestedBy": "DIGITAL_USER_301"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "orderReference": "DS-ORD-55018",
+        "customerId": "CUST-10042",
+        "priorityTier": "PRIORITY",
+        "requestedBy": "DIGITAL_USER_301"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "orderReference": "DS-ORD-55018",
+        "customerId": "CUST-10042",
+        "priorityTier": "PRIORITY",
+        "requestedBy": "DIGITAL_USER_301"
+      }
+    }
+  ]
+}

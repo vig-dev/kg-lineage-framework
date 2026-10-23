@@ -1,8 +1,7 @@
 """
 Lineage, impact, and root-cause analysis engines.
 
-Kept as pure functions (graph, params) -> result so each is independently
-unit-testable without running the API.
+Kept as pure functions (graph, params)
 """
 import networkx as nx
 
@@ -39,6 +38,92 @@ def impact(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[str
         if attrs.get("rel") == "FIELD_MAPS_TO_FIELD" and _matches_direction(attrs, direction)
     )
     return sorted(nx.descendants(mapping_graph, field_id)) if field_id in mapping_graph else []
+
+
+def _field_mapping_graph(graph: nx.DiGraph, direction: str) -> nx.DiGraph:
+    """Return only field-to-field mappings in the requested message direction."""
+    mapping_graph = nx.DiGraph()
+    for source, target, attrs in graph.edges(data=True):
+        if attrs.get("rel") != "FIELD_MAPS_TO_FIELD" or not _matches_direction(attrs, direction):
+            continue
+        mapping_graph.add_edge(source, target, **attrs)
+    return mapping_graph
+
+
+def _interface_ids_for_field(graph: nx.DiGraph, mapping_graph: nx.DiGraph, field_id: str) -> list[str]:
+    """Find interfaces that document a mapping to or from one field."""
+    interface_ids = set()
+    for source, target, attrs in mapping_graph.in_edges(field_id, data=True):
+        transformation = graph.nodes.get(attrs.get("via_transformation_id"), {})
+        if transformation.get("interface_id"):
+            interface_ids.add(transformation["interface_id"])
+    for source, target, attrs in mapping_graph.out_edges(field_id, data=True):
+        transformation = graph.nodes.get(attrs.get("via_transformation_id"), {})
+        if transformation.get("interface_id"):
+            interface_ids.add(transformation["interface_id"])
+    return sorted(interface_ids)
+
+
+def dependency_hotspots(graph: nx.DiGraph, direction: str = "all", limit: int = 10) -> list[dict]:
+    """Rank mapped fields by their documented dependency reach.
+
+    The counts are intentionally descriptive rather than a production-risk prediction:
+    they describe only dependencies represented in the imported mapping artefacts.
+    """
+    mapping_graph = _field_mapping_graph(graph, direction)
+    hotspots = []
+    for field_id in mapping_graph.nodes:
+        upstream_count = len(nx.ancestors(mapping_graph, field_id))
+        downstream_count = len(nx.descendants(mapping_graph, field_id))
+        hotspots.append({
+            "field_id": field_id,
+            "interface_ids": _interface_ids_for_field(graph, mapping_graph, field_id),
+            "upstream_count": upstream_count,
+            "downstream_count": downstream_count,
+            "direct_input_count": mapping_graph.in_degree(field_id),
+            "direct_fan_out": mapping_graph.out_degree(field_id),
+            "dependency_score": upstream_count + downstream_count,
+        })
+    return sorted(
+        hotspots,
+        key=lambda item: (-item["dependency_score"], -item["downstream_count"], -item["direct_fan_out"], item["field_id"]),
+    )[:limit]
+
+
+def hotspot_neighborhood(graph: nx.DiGraph, field_id: str, direction: str = "all") -> dict:
+    """Return the one-hop mapped neighbourhood that explains a hotspot's score."""
+    mapping_graph = _field_mapping_graph(graph, direction)
+    if field_id not in mapping_graph:
+        return {"focus_field": field_id, "nodes": [], "edges": []}
+
+    upstream = sorted(mapping_graph.predecessors(field_id))
+    downstream = sorted(mapping_graph.successors(field_id))
+    node_kind = {field_id: "focus"}
+    node_kind.update({node_id: "upstream" for node_id in upstream})
+    node_kind.update({node_id: "downstream" for node_id in downstream})
+    visible_nodes = set(node_kind)
+    edges = [
+        {
+            "source": source,
+            "target": target,
+            "mapping_type": attrs.get("mapping_type", "direct"),
+        }
+        for source, target, attrs in mapping_graph.edges(data=True)
+        if source in visible_nodes and target in visible_nodes
+        and (source == field_id or target == field_id)
+    ]
+    return {
+        "focus_field": field_id,
+        "nodes": [
+            {
+                "field_id": node_id,
+                "kind": node_kind[node_id],
+                "interface_ids": _interface_ids_for_field(graph, mapping_graph, node_id),
+            }
+            for node_id in sorted(visible_nodes)
+        ],
+        "edges": sorted(edges, key=lambda item: (item["source"], item["target"])),
+    }
 
 
 def batch_impact(graph: nx.DiGraph, field_ids: list[str], direction: str = "all") -> dict:
@@ -103,3 +188,26 @@ def root_cause(graph: nx.DiGraph, field_id: str, run_id: str, direction: str = "
             )
             return {"divergence_at": transformation_id, "rule": rule, "path_values": path_values}
     return {"divergence_at": None, "rule": None, "path_values": path_values}
+
+
+def interface_mismatches(graph: nx.DiGraph, run_id: str) -> list[dict]:
+    """Compare every observed field in one trace without requiring a selected field."""
+    mismatches: list[dict] = []
+    for field_id, attrs in graph.nodes(data=True):
+        if attrs.get("type") != "Field":
+            continue
+        observations = [
+            graph.nodes[node] for node in graph.successors(field_id)
+            if graph.edges[field_id, node].get("rel") == "FIELD_HAS_RUNTIME_VALUE"
+            and graph.nodes[node].get("run_id") == run_id
+        ]
+        expected = next((item.get("value") for item in observations if bool(item.get("is_expected"))), None)
+        actual_item = next((item for item in observations if not bool(item.get("is_expected"))), None)
+        if actual_item is not None and expected is not None and actual_item.get("value") != expected:
+            mismatches.append({
+                "field_id": field_id,
+                "expected": expected,
+                "actual": actual_item.get("value"),
+                "stage": actual_item.get("stage"),
+            })
+    return sorted(mismatches, key=lambda item: item["field_id"])

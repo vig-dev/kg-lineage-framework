@@ -1,0 +1,43 @@
+{
+  "interface_id": "INT_07",
+  "correlation_id": "C360-2026-000701",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-23T09:00:00Z",
+      "data": {"customerId": "CUST-10042"}
+    },
+    {
+      "stage": "source",
+      "system_id": "CMOB",
+      "timestamp": "2026-10-23T09:00:01Z",
+      "data": {"customerId": "CUST-10042"}
+    },
+    {
+      "stage": "source",
+      "system_id": "CRM",
+      "timestamp": "2026-10-23T09:00:02Z",
+      "data": {"customerId": "CUST-10042"}
+    },
+    {
+      "stage": "source",
+      "system_id": "PARTNERPORTAL",
+      "timestamp": "2026-10-23T09:00:03Z",
+      "data": {"customerId": "CUST-10042"}
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T09:00:04Z",
+      "data": {"customerId": "CUST-10042"}
+    },
+    {
+      "stage": "target",
+      "system_id": "CUSTOMER360",
+      "timestamp": "2026-10-23T09:00:05Z",
+      "data": {"customerId": "CUST-10042"}
+    }
+  ]
+}

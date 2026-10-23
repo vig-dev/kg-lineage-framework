@@ -4,6 +4,7 @@ import 'reactflow/dist/style.css'
 import './app.css'
 import InterfaceWorkbench from './InterfaceWorkbench.jsx'
 import IntegrationManager from './IntegrationManager.jsx'
+import HotspotExplorer from './HotspotExplorer.jsx'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 const roleLabels = { source: 'Source application', target: 'Target application' }
@@ -107,6 +108,7 @@ function App() {
   const [selected, setSelected] = useState(null)
   const [activeInterface, setActiveInterface] = useState(null)
   const [showManager, setShowManager] = useState(false)
+  const [showHotspots, setShowHotspots] = useState(false)
   const [status, setStatus] = useState({ loading: true, error: '' })
   const loadTopology = useCallback(async () => {
     setStatus({ loading: true, error: '' })
@@ -120,10 +122,11 @@ function App() {
   const topology = useMemo(() => buildTopology(systems, interfaces, filter), [systems, interfaces, filter])
 
   if (activeInterface) return <InterfaceWorkbench interfaceInfo={activeInterface} onBack={() => setActiveInterface(null)} />
+  if (showHotspots) return <HotspotExplorer interfaces={interfaces} onBack={() => setShowHotspots(false)} />
   if (showManager) return <IntegrationManager onBack={() => setShowManager(false)} onChanged={loadTopology} />
 
   return <main className="app-shell">
-    <header className="app-header"><div><p className="eyebrow">Legacy ESB knowledge graph</p><h1>Integration topology</h1><p className="subtitle">A readable map of the systems and deployed interfaces currently loaded into the metadata repository.</p></div><div className="header-actions"><button className="secondary-button" onClick={() => setShowManager(true)}>Manage integrations</button><button className="refresh-button" onClick={loadTopology} disabled={status.loading}>Refresh data</button></div></header>
+    <header className="app-header"><div><p className="eyebrow">Legacy ESB knowledge graph</p><h1>Integration topology</h1><p className="subtitle">A readable map of the systems and deployed interfaces currently loaded into the metadata repository.</p></div><div className="header-actions"><button className="secondary-button" onClick={() => setShowHotspots(true)}>Dependency hotspots</button><button className="secondary-button" onClick={() => setShowManager(true)}>Manage integrations</button><button className="refresh-button" onClick={loadTopology} disabled={status.loading}>Refresh data</button></div></header>
     <section className="toolbar" aria-label="Topology controls"><label>Search systems or interfaces<input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="e.g. INT_03, FSM, Billing" /></label><div className="legend"><span><i className="source-dot" /> Source</span><span><i className="target-dot" /> Target</span><span><i className="interface-dot" /> ESB interface</span></div></section>
     {status.error && <div className="notice error" role="alert">{status.error}</div>}{status.loading && <div className="notice">Loading topology metadata…</div>}
     {!status.loading && !status.error && <section className="workspace"><div className="graph-panel" style={{ height: topology.height }}><div className="lane-labels"><span>Source applications</span><span>Interface flow</span><span>Target applications</span></div>{topology.nodes.length ? <ReactFlow key={filter.trim().toLowerCase() || 'all-topology'} nodes={topology.nodes} edges={topology.edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => setSelected(node.data)} fitView minZoom={0.35} proOptions={{ hideAttribution: true }}><Background gap={22} color="#d6e1ec" /><Controls /><MiniMap pannable zoomable nodeColor={(node) => node.type === 'interface' ? '#533cc4' : '#1677b8'} /></ReactFlow> : <div className="empty-state">No interfaces match this search.</div>}</div><aside className="details-panel"><p className="eyebrow">Selection</p>{selected ? <SelectionDetails selected={selected} onOpen={setActiveInterface} /> : <><h2>Select a node</h2><p>Click a system or interface to inspect its metadata. Interface selection will later lead to field-level lineage, impact, and RCA views.</p></>}</aside></section>}

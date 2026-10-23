@@ -14,3 +14,12 @@ services:
       - backend
     environment:
       - VITE_API_BASE_URL=http://localhost:8000
+
+  kg-explorer:
+    build: ./kg-explorer
+    ports:
+      - "5174:5174"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000

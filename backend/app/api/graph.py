@@ -7,14 +7,18 @@ from fastapi import APIRouter, Body, HTTPException, Path, Query
 
 from app.db.connection import get_connection
 from app.graph.builder import build_graph as build_networkx_graph
-from app.graph.engines import batch_impact, impact, lineage, root_cause
+from app.graph.engines import (
+    batch_impact, dependency_hotspots, hotspot_neighborhood, impact,
+    interface_mismatches, lineage, root_cause,
+)
 from app.models.schemas import (
-    GraphBuildResult, ImpactBatchRequest, ImpactBatchResult, ImpactResult,
-    LineageResult, RCARequest, RCAResult,
+    GraphBuildResult, HotspotResult, ImpactBatchRequest, ImpactBatchResult, ImpactResult,
+    LineageResult, RCAInterfaceRequest, RCAInterfaceResult, RCARequest, RCAResult,
 )
 
 router = APIRouter(tags=["graph"])
 _interface_graphs: dict[str, nx.DiGraph] = {}
+_full_graph: nx.DiGraph | None = None
 _graph_built = False
 
 
@@ -72,7 +76,7 @@ def _export_interface_graph(graph: nx.DiGraph, direction: str) -> dict:
 
 @router.post("/graph/build", response_model=GraphBuildResult, summary="Build the graph after metadata import")
 def build_graph():
-    global _graph_built, _interface_graphs
+    global _full_graph, _graph_built, _interface_graphs
     started = time.perf_counter()
     with get_connection() as conn:
         full_graph = build_networkx_graph(conn)
@@ -81,10 +85,36 @@ def build_graph():
             interface_id: build_networkx_graph(conn, interface_id)
             for interface_id in interface_ids
         }
+    _full_graph = full_graph
     _graph_built = True
     return GraphBuildResult(
         node_count=full_graph.number_of_nodes(), edge_count=full_graph.number_of_edges(),
         build_time_ms=round((time.perf_counter() - started) * 1000, 3),
+    )
+
+
+@router.get("/graph/hotspots", response_model=HotspotResult, summary="Rank fields by documented dependency reach")
+def get_dependency_hotspots(
+    interface_id: str | None = Query(None, examples={"int_02": {"summary": "Order interface", "value": "INT_02"}}),
+    direction: Literal["request", "response", "all"] = Query("all"),
+    limit: int = Query(10, ge=1, le=50),
+    focus_field: str | None = Query(None),
+):
+    """Return a ranked list and one-hop KG section for a selected dependency hotspot."""
+    _require_graph_build()
+    graph = _require_interface_graph(interface_id) if interface_id else _full_graph
+    if graph is None:  # Defensive guard for static type checking and an incomplete graph build.
+        raise HTTPException(status_code=409, detail="Build the graph first with POST /graph/build")
+    hotspots = dependency_hotspots(graph, direction, limit)
+    available_fields = {item["field_id"] for item in hotspots}
+    if focus_field and focus_field not in available_fields:
+        raise HTTPException(status_code=404, detail="focus_field is not a mapped hotspot in the selected scope and direction")
+    selected_field = focus_field or (hotspots[0]["field_id"] if hotspots else "")
+    return HotspotResult(
+        interface_id=interface_id,
+        direction=direction,
+        hotspots=hotspots,
+        neighborhood=hotspot_neighborhood(graph, selected_field, direction),
     )
 
 
@@ -131,6 +161,16 @@ def get_root_cause(request: RCARequest = Body(openapi_examples={"telecom_failure
         return RCAResult(**root_cause(graph, request.field_id, request.run_id, request.direction))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/rca/interface", response_model=RCAInterfaceResult, summary="List all mismatches in an imported payload trace")
+def get_interface_mismatches(request: RCAInterfaceRequest):
+    graph = _require_interface_graph(request.interface_id)
+    mismatches = interface_mismatches(graph, request.run_id)
+    return RCAInterfaceResult(
+        interface_id=request.interface_id, run_id=request.run_id,
+        mismatch_count=len(mismatches), mismatches=mismatches,
+    )
 
 
 @router.get("/graph/export", summary="Export one interface graph for visualization")
