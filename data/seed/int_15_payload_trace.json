@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_15",
+  "correlation_id": "INT_15-TEST-1501",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "PARTNERPORTAL",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "consentUpdateId": "INT_15-REQ-1501",
+        "customerId": "CUST-10015",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "20875",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_15"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "consentUpdateId": "INT_15-REQ-1501",
+        "customerId": "CUST-10015",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "208.75",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_15"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CRM",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "consentUpdateId": "INT_15-REQ-1501",
+        "customerId": "CUST-10015",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "208.75",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_15"
+      }
+    }
+  ]
+}

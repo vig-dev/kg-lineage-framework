@@ -14,9 +14,11 @@ async function api(path) {
 }
 
 function KgNode({ data }) {
+  const visibleInterfaces = data.interfaceIds.slice(0, 3)
+  const additionalInterfaceCount = data.interfaceIds.length - visibleInterfaces.length
   return <div className={`complete-kg-node ${typeClass[data.type] || 'other'}${data.matches ? ' match' : ''}`}>
     <Handle type="target" position={Position.Left} /><span>{data.type === 'RoutingRule' ? 'Routing rule' : data.type}</span><strong>{data.label}</strong>
-    {data.interfaceIds.length > 0 && <small>Used in: {data.interfaceIds.join(', ')}</small>}
+    {data.interfaceIds.length > 0 && <small>Used in: {visibleInterfaces.join(', ')}{additionalInterfaceCount > 0 ? ` +${additionalInterfaceCount}` : ''}</small>}
     <Handle type="source" position={Position.Right} />
   </div>
 }
@@ -48,10 +50,21 @@ function layout(nodes, edges, query) {
     else if (sources.has(node.id)) groups.sourceField.push(node)
     else groups.targetField.push(node)
   })
-  const x = { System: 30, Interface: 280, sourceField: 530, sharedField: 760, targetField: 990, Transformation: 760, Rule: 1240, RoutingRule: 1240, other: 1240 }
+  const x = {
+    System: 30,
+    Interface: 280,
+    sourceField: 530,
+    sharedField: 780,
+    targetField: 1030,
+    Transformation: 1280,
+    Rule: 1530,
+    RoutingRule: 1780,
+    other: 2030,
+  }
+  const rowSpacing = 135
   const term = query.trim().toLowerCase()
   const flowNodes = Object.entries(groups).flatMap(([group, items]) => items.sort((a, b) => a.id.localeCompare(b.id)).map((node, index) => ({
-    id: node.id, type: 'kg', position: { x: x[group], y: 45 + index * 94 + (group === 'Transformation' ? 30 : 0) }, selectable: false,
+    id: node.id, type: 'kg', position: { x: x[group], y: 45 + index * rowSpacing }, selectable: false,
     data: { ...node, label: node.name || node.id, matches: Boolean(term && `${node.id} ${node.name || ''}`.toLowerCase().includes(term)) },
   })))
   const allowed = new Set(flowNodes.map((node) => node.id))

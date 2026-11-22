@@ -112,6 +112,10 @@ class GraphBuildResult(BaseModel):
     node_count: int
     edge_count: int
     build_time_ms: float
+    global_graph_build_ms: float
+    interface_graph_build_ms: float
+    interface_graph_count: int
+    runtime_value_count: int
 
 
 class HotspotMetric(BaseModel):

@@ -1,0 +1,55 @@
+{
+  "interface_id": "INT_16",
+  "correlation_id": "INT_16-TEST-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CRM",
+      "timestamp": "2026-10-30T10:00:00Z",
+      "data": {
+        "customerEventId": "INT_16-SOURCE-01",
+        "crmCustomerId": "INT_16-SOURCE-02",
+        "profileChangeType": "INT_16-SOURCE-03",
+        "changeOccurredAt": "INT_16-SOURCE-04",
+        "profileRevision": "INT_16-SOURCE-05",
+        "primaryEmail": "INT_16-SOURCE-06",
+        "primaryMobile": "INT_16-SOURCE-07",
+        "marketingConsent": "INT_16-SOURCE-08",
+        "originatingChannel": "INT_16-SOURCE-09"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-30T10:00:01Z",
+      "data": {
+        "messageReference": "INT_16-ESB-01",
+        "partyIdentifier": "INT_16-ESB-02",
+        "eventCategory": "INT_16-ESB-03",
+        "eventOccurredAtUtc": "INT_16-ESB-04",
+        "recordRevision": "INT_16-ESB-05",
+        "contactEmail": "INT_16-ESB-06",
+        "contactMsisdn": "INT_16-ESB-07",
+        "privacyPreference": "INT_16-ESB-08",
+        "sourceChannel": "INT_16-ESB-09"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "APIM",
+      "timestamp": "2026-10-30T10:00:02Z",
+      "data": {
+        "eventReference": "INT_16-TARGET-01",
+        "subjectIdentifier": "INT_16-TARGET-02",
+        "notificationType": "INT_16-TARGET-03",
+        "occurredAt": "INT_16-TARGET-04",
+        "versionNumber": "INT_16-TARGET-05",
+        "emailAddress": "INT_16-TARGET-06",
+        "phoneNumber": "INT_16-TARGET-07",
+        "consentState": "INT_16-TARGET-08",
+        "publisherChannel": "INT_16-TARGET-09"
+      }
+    }
+  ]
+}

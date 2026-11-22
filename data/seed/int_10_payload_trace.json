@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_10",
+  "correlation_id": "INT_10-TEST-1001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "addressChangeId": "INT_10-REQ-1001",
+        "customerId": "CUST-10010",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "17250",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_10"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "addressChangeId": "INT_10-REQ-1001",
+        "customerId": "CUST-10010",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "172.50",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_10"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CUSTOMER360",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "addressChangeId": "INT_10-REQ-1001",
+        "customerId": "CUST-10010",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "172.50",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_10"
+      }
+    }
+  ]
+}

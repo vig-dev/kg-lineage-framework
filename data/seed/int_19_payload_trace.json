@@ -1,0 +1,61 @@
+{
+  "interface_id": "INT_19",
+  "correlation_id": "INT_19-TEST-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-10-30T10:00:00Z",
+      "data": {
+        "fulfilmentUpdateId": "INT_19-SOURCE-01",
+        "orderManagementId": "INT_19-SOURCE-02",
+        "orderCustomerId": "INT_19-SOURCE-03",
+        "fulfilmentState": "INT_19-SOURCE-04",
+        "dispatchDateTime": "INT_19-SOURCE-05",
+        "estimatedDeliveryDate": "INT_19-SOURCE-06",
+        "carrierTrackingCode": "INT_19-SOURCE-07",
+        "deliveryPartnerCode": "INT_19-SOURCE-08",
+        "deliveryAttemptCount": "INT_19-SOURCE-09",
+        "exceptionReasonCode": "INT_19-SOURCE-10",
+        "customerMessage": "INT_19-SOURCE-11"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-30T10:00:01Z",
+      "data": {
+        "orderEventReference": "INT_19-ESB-01",
+        "orderReference": "INT_19-ESB-02",
+        "partyIdentifier": "INT_19-ESB-03",
+        "deliveryOutcome": "INT_19-ESB-04",
+        "dispatchedAtUtc": "INT_19-ESB-05",
+        "deliveryDueAtUtc": "INT_19-ESB-06",
+        "consignmentReference": "INT_19-ESB-07",
+        "carrierCode": "INT_19-ESB-08",
+        "deliveryAttemptTotal": "INT_19-ESB-09",
+        "deliveryExceptionCode": "INT_19-ESB-10",
+        "deliveryNarrative": "INT_19-ESB-11"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "DIGITALSALES",
+      "timestamp": "2026-10-30T10:00:02Z",
+      "data": {
+        "orderUpdateIdentifier": "INT_19-TARGET-01",
+        "digitalOrderReference": "INT_19-TARGET-02",
+        "customerIdentifier": "INT_19-TARGET-03",
+        "orderStatus": "INT_19-TARGET-04",
+        "dispatchTimestamp": "INT_19-TARGET-05",
+        "expectedDeliveryTimestamp": "INT_19-TARGET-06",
+        "trackingNumber": "INT_19-TARGET-07",
+        "carrierIdentifier": "INT_19-TARGET-08",
+        "attemptCount": "INT_19-TARGET-09",
+        "exceptionCode": "INT_19-TARGET-10",
+        "statusMessage": "INT_19-TARGET-11"
+      }
+    }
+  ]
+}

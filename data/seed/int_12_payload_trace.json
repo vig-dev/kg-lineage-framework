@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_12",
+  "correlation_id": "INT_12-TEST-1201",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CMOB",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "replacementRequestId": "INT_12-REQ-1201",
+        "customerId": "CUST-10012",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "18700",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_12"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "replacementRequestId": "INT_12-REQ-1201",
+        "customerId": "CUST-10012",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "187.00",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_12"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "replacementRequestId": "INT_12-REQ-1201",
+        "customerId": "CUST-10012",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "187.00",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_12"
+      }
+    }
+  ]
+}

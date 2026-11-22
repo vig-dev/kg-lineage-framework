@@ -16,6 +16,7 @@ from app.models.schemas import PayloadTrace
 
 SEED_PATH = Path(__file__).parents[2] / "data" / "seed" / "telecom_esb.json"
 WORKBOOKS = Path(__file__).parents[2] / "data" / "legacy_artifacts" / "mapping_sheets"
+EXTENDED_TEST_INTERFACES = [f"INT_{number:02d}" for number in range(10, 20)]
 
 
 def _insert(conn, table: str, columns: tuple[str, ...], records: list) -> None:
@@ -144,3 +145,23 @@ def test_payload_trace_derives_expected_values_from_prepared_workbook(tmp_path):
     expected = {item.field_id: item.value for item in parsed.runtime_values if item.is_expected}
     assert expected["ESB.customerCategory"] == "PREMIUM"
     assert expected["BILLING.billingSegment"] == "PREMIUM_POSTPAID"
+
+
+def test_extended_interface_workbooks_and_payload_traces_are_importable(tmp_path):
+    """Keep the generated AI-RCA evaluation scenarios structurally usable."""
+    db_path = tmp_path / "extended-scenarios.db"
+    init_db(db_path)
+    _load_demo_metadata(db_path)
+    for interface_id in EXTENDED_TEST_INTERFACES:
+        _load_workbook(db_path, interface_id)
+
+    for interface_id in EXTENDED_TEST_INTERFACES:
+        trace_path = SEED_PATH.parent / f"{interface_id.lower()}_payload_trace.json"
+        trace = PayloadTrace.model_validate(json.loads(trace_path.read_text(encoding="utf-8")))
+        assert trace.interface_id == interface_id
+        with get_connection(db_path) as conn:
+            parsed = parse_payload_trace(trace, conn)
+        expected_observed_fields = sum(len(snapshot.data) for snapshot in trace.payloads)
+        assert parsed.observed_field_count == expected_observed_fields
+        assert parsed.expected_field_count >= parsed.observed_field_count
+        assert not any(warning.startswith("Ignored ") for warning in parsed.warnings)

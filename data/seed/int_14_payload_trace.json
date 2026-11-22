@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_14",
+  "correlation_id": "INT_14-TEST-1401",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CMOB",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "appointmentRequestId": "INT_14-REQ-1401",
+        "customerId": "CUST-10014",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "20150",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_14"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "appointmentRequestId": "INT_14-REQ-1401",
+        "customerId": "CUST-10014",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "201.50",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_14"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "FSM",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "appointmentRequestId": "INT_14-REQ-1401",
+        "customerId": "CUST-10014",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "201.50",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_14"
+      }
+    }
+  ]
+}

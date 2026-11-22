@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_11",
+  "correlation_id": "INT_11-TEST-1101",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "DIGITALSALES",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "refundId": "INT_11-REQ-1101",
+        "customerId": "CUST-10011",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "17975",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_11"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "refundId": "INT_11-REQ-1101",
+        "customerId": "CUST-10011",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "179.75",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_11"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "refundId": "INT_11-REQ-1101",
+        "customerId": "CUST-10011",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "179.75",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_11"
+      }
+    }
+  ]
+}

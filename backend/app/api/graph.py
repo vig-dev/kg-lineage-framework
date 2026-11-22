@@ -79,17 +79,26 @@ def build_graph():
     global _full_graph, _graph_built, _interface_graphs
     started = time.perf_counter()
     with get_connection() as conn:
+        global_started = time.perf_counter()
         full_graph = build_networkx_graph(conn)
+        global_graph_build_ms = (time.perf_counter() - global_started) * 1000
         interface_ids = [row["id"] for row in conn.execute("SELECT id FROM interfaces")]
+        interface_started = time.perf_counter()
         _interface_graphs = {
             interface_id: build_networkx_graph(conn, interface_id)
             for interface_id in interface_ids
         }
+        interface_graph_build_ms = (time.perf_counter() - interface_started) * 1000
+        runtime_value_count = conn.execute("SELECT COUNT(*) FROM runtime_values").fetchone()[0]
     _full_graph = full_graph
     _graph_built = True
     return GraphBuildResult(
         node_count=full_graph.number_of_nodes(), edge_count=full_graph.number_of_edges(),
         build_time_ms=round((time.perf_counter() - started) * 1000, 3),
+        global_graph_build_ms=round(global_graph_build_ms, 3),
+        interface_graph_build_ms=round(interface_graph_build_ms, 3),
+        interface_graph_count=len(interface_ids),
+        runtime_value_count=runtime_value_count,
     )
 
 

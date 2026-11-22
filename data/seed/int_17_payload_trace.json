@@ -1,0 +1,55 @@
+{
+  "interface_id": "INT_17",
+  "correlation_id": "INT_17-TEST-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-30T10:00:00Z",
+      "data": {
+        "suspensionRequestId": "INT_17-SOURCE-01",
+        "customerAccountNumber": "INT_17-SOURCE-02",
+        "customerServiceId": "INT_17-SOURCE-03",
+        "suspensionReasonCode": "INT_17-SOURCE-04",
+        "requestedSuspensionAt": "INT_17-SOURCE-05",
+        "requestedResumeAt": "INT_17-SOURCE-06",
+        "casePriority": "INT_17-SOURCE-07",
+        "agentIdentifier": "INT_17-SOURCE-08",
+        "caseNotes": "INT_17-SOURCE-09"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-30T10:00:01Z",
+      "data": {
+        "serviceChangeReference": "INT_17-ESB-01",
+        "partyIdentifier": "INT_17-ESB-02",
+        "serviceReference": "INT_17-ESB-03",
+        "changeReason": "INT_17-ESB-04",
+        "effectiveAtUtc": "INT_17-ESB-05",
+        "resumeAtUtc": "INT_17-ESB-06",
+        "processingPriority": "INT_17-ESB-07",
+        "requestedBy": "INT_17-ESB-08",
+        "changeNarrative": "INT_17-ESB-09"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "PROVISIONING",
+      "timestamp": "2026-10-30T10:00:02Z",
+      "data": {
+        "requestReference": "INT_17-TARGET-01",
+        "subscriberIdentifier": "INT_17-TARGET-02",
+        "networkServiceIdentifier": "INT_17-TARGET-03",
+        "suspendReason": "INT_17-TARGET-04",
+        "suspensionStartTime": "INT_17-TARGET-05",
+        "suspensionEndTime": "INT_17-TARGET-06",
+        "workPriority": "INT_17-TARGET-07",
+        "careAgentId": "INT_17-TARGET-08",
+        "operatorNotes": "INT_17-TARGET-09"
+      }
+    }
+  ]
+}

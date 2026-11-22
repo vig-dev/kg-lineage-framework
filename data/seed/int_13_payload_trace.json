@@ -1,0 +1,49 @@
+{
+  "interface_id": "INT_13",
+  "correlation_id": "INT_13-TEST-1301",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-10-23T13:20:00Z",
+      "data": {
+        "adjustmentRequestId": "INT_13-REQ-1301",
+        "customerId": "CUST-10013",
+        "submittedAt": "2026-10-23T18:50:00+05:30",
+        "amountMinor": "19425",
+        "statusCode": "NEW",
+        "priorityCode": "HIGH",
+        "comment": "test scenario INT_13"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-23T13:20:01Z",
+      "data": {
+        "adjustmentRequestId": "INT_13-REQ-1301",
+        "customerId": "CUST-10013",
+        "submittedAtUtc": "2026-10-23T13:20:00Z",
+        "amount": "194.25",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_13"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-10-23T13:20:02Z",
+      "data": {
+        "adjustmentRequestId": "INT_13-REQ-1301",
+        "customerId": "CUST-10013",
+        "effectiveAt": "2026-10-23T13:20:00Z",
+        "amount": "194.25",
+        "status": "OPEN",
+        "priority": "URGENT",
+        "comment": "TEST SCENARIO INT_13"
+      }
+    }
+  ]
+}

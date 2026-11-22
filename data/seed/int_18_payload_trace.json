@@ -1,0 +1,64 @@
+{
+  "interface_id": "INT_18",
+  "correlation_id": "INT_18-TEST-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "PARTNERPORTAL",
+      "timestamp": "2026-10-30T10:00:00Z",
+      "data": {
+        "partnerLocationUpdateId": "INT_18-SOURCE-01",
+        "partnerCustomerReference": "INT_18-SOURCE-02",
+        "partnerSiteCode": "INT_18-SOURCE-03",
+        "streetAddress": "INT_18-SOURCE-04",
+        "townName": "INT_18-SOURCE-05",
+        "partnerPostcode": "INT_18-SOURCE-06",
+        "regionName": "INT_18-SOURCE-07",
+        "countryIsoCode": "INT_18-SOURCE-08",
+        "locationCategory": "INT_18-SOURCE-09",
+        "validFrom": "INT_18-SOURCE-10",
+        "partnerContactName": "INT_18-SOURCE-11",
+        "partnerContactPhone": "INT_18-SOURCE-12"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-10-30T10:00:01Z",
+      "data": {
+        "locationChangeReference": "INT_18-ESB-01",
+        "externalPartyReference": "INT_18-ESB-02",
+        "serviceLocationReference": "INT_18-ESB-03",
+        "postalAddressLine": "INT_18-ESB-04",
+        "localityName": "INT_18-ESB-05",
+        "postalAreaCode": "INT_18-ESB-06",
+        "administrativeRegion": "INT_18-ESB-07",
+        "countryCode": "INT_18-ESB-08",
+        "addressUsageType": "INT_18-ESB-09",
+        "effectiveFromUtc": "INT_18-ESB-10",
+        "siteContactName": "INT_18-ESB-11",
+        "siteContactMsisdn": "INT_18-ESB-12"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CUSTOMER360",
+      "timestamp": "2026-10-30T10:00:02Z",
+      "data": {
+        "locationUpdateReference": "INT_18-TARGET-01",
+        "masterCustomerIdentifier": "INT_18-TARGET-02",
+        "locationIdentifier": "INT_18-TARGET-03",
+        "addressLine1": "INT_18-TARGET-04",
+        "cityName": "INT_18-TARGET-05",
+        "postalCode": "INT_18-TARGET-06",
+        "stateOrProvince": "INT_18-TARGET-07",
+        "countryCode": "INT_18-TARGET-08",
+        "locationType": "INT_18-TARGET-09",
+        "validFromTimestamp": "INT_18-TARGET-10",
+        "contactPerson": "INT_18-TARGET-11",
+        "contactTelephone": "INT_18-TARGET-12"
+      }
+    }
+  ]
+}
