@@ -7,7 +7,7 @@ from app.db.connection import get_connection, init_db
 from app.graph.builder import build_graph
 from app.graph.engines import (
     batch_impact, dependency_hotspots, hotspot_neighborhood, impact,
-    interface_mismatches, lineage, root_cause,
+    interface_mismatches, lineage, lineage_paths, root_cause,
 )
 from app.legacy.mapping_workbook import parse_mapping_workbook
 from app.legacy.payload_trace import parse_payload_trace
@@ -95,6 +95,10 @@ def test_prepared_workbooks_support_lineage_impact_and_rca(tmp_path):
 
     assert lineage(graph, "BILLING.billingSegment", "request") == [
         "CCARE.customerCategory", "ESB.customerCategory",
+    ]
+    assert lineage_paths(order_graph, "ORDERMGMT.orderReference", "request") == [
+        ["CCARE.orderReference", "ESB.orderReference"],
+        ["CMOB.orderReference", "ESB.orderReference"],
     ]
     assert {"ESB.customerCategory", "BILLING.billingSegment"}.issubset(
         impact(graph, "CCARE.customerCategory", "request")

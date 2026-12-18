@@ -1,0 +1,75 @@
+{
+  "interface_id": "INT_02",
+  "correlation_id": "ORD-CMOB-ERROR-0001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CMOB",
+      "timestamp": "2026-11-26T10:15:00Z",
+      "data": {
+        "orderReference": "ORD-MOB-90002",
+        "customerId": "CUST-20002",
+        "msisdn": "+919812345678",
+        "productOfferCode": "MOB_POSTPAID_499",
+        "deviceImei": "356938035643809",
+        "simSerialNumber": "8991101200003204512",
+        "portingFlag": "true",
+        "portingMsisdn": "+919811112222"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-26T10:15:01Z",
+      "data": {
+        "orderReference": "ORD-MOB-90002-CORRUPTED",
+        "customerId": "CUST-20002",
+        "msisdn": "+919812345678",
+        "productOfferCode": "MOB_POSTPAID_499_CANONICAL",
+        "serviceType": "MOBILE_POSTPAID",
+        "salesAgentId": "",
+        "requestedActivationDate": "",
+        "billingAccountId": "BA-20002",
+        "deviceImei": "356938035643809",
+        "simSerialNumber": "8991101200003204512",
+        "portingFlag": "true",
+        "portingMsisdn": "+919811112222"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-11-26T10:15:02Z",
+      "data": {
+        "orderReference": "ORD-MOB-90002-CORRUPTED",
+        "customerId": "CUST-20002",
+        "msisdn": "+919812345678",
+        "productOfferCode": "MOB_POSTPAID_499_CANONICAL",
+        "serviceType": "MOBILE_POSTPAID",
+        "salesAgentId": "",
+        "requestedActivationDate": "",
+        "billingAccountId": "BA-20002",
+        "deviceImei": "356938035643809",
+        "simSerialNumber": "8991101200003204512",
+        "portingFlag": "true",
+        "portingMsisdn": "+919811112222"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-11-26T10:15:02Z",
+      "data": {
+        "orderReference": "ORD-MOB-90002-CORRUPTED",
+        "customerId": "CUST-20002",
+        "msisdn": "+919812345678",
+        "productOfferCode": "MOB_POSTPAID_499_CANONICAL",
+        "serviceType": "MOBILE_POSTPAID",
+        "billingAccountId": "BA-20002",
+        "requestedActivationDate": "",
+        "portingFlag": "true"
+      }
+    }
+  ]
+}

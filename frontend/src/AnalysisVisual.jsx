@@ -12,7 +12,17 @@ function FieldNode({ data }) {
 const nodeTypes = { field: FieldNode }
 
 function modeDetails(analysis, selectedField) {
-  if (analysis.kind === 'lineage') return { title: 'Lineage path', text: 'Fields that contribute to the selected field.', color: '#16805f', fields: [...(analysis.values || []), selectedField], mismatch: '' }
+  if (analysis.kind === 'lineage') {
+    const paths = analysis.paths?.length ? analysis.paths : [analysis.values || []]
+    const fields = [...new Set([...paths.flat(), selectedField].filter(Boolean))]
+    return {
+      title: paths.length > 1 ? 'Lineage branches' : 'Lineage path',
+      text: paths.length > 1
+        ? 'Every documented upstream branch that contributes to the selected field.'
+        : 'Fields that contribute to the selected field.',
+      color: '#16805f', fields, mismatch: '',
+    }
+  }
   if (analysis.kind === 'impact') return { title: 'Impact path', text: 'Fields that may be affected by a change.', color: '#bd641c', fields: [selectedField, ...(analysis.values || [])], mismatch: '' }
   return { title: 'RCA path', text: 'The highlighted field is the first expected-versus-actual mismatch.', color: '#b33a3a', fields: analysis.path_values?.map((item) => item.field_id) || [selectedField], mismatch: analysis.path_values?.at(-1)?.field_id || '' }
 }

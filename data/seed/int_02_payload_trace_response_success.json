@@ -1,0 +1,79 @@
+{
+  "interface_id": "INT_02",
+  "correlation_id": "ORD-RESPONSE-SUCCESS-0001",
+  "direction": "response",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-11-26T10:30:00Z",
+      "data": {
+        "orderReference": "ORD-CC-90001",
+        "orderStatus": "COMPLETED",
+        "fulfilmentStatus": "COMPLETE",
+        "scheduledActivationDate": "2026-12-01",
+        "simSerialNumber": "",
+        "errorCode": "",
+        "errorMessage": ""
+      }
+    },
+    {
+      "stage": "source",
+      "system_id": "BILLING",
+      "timestamp": "2026-11-26T10:30:00Z",
+      "data": {
+        "orderReference": "ORD-CC-90001",
+        "provisioningStatus": "COMPLETE",
+        "billingAccountId": "BA-20001",
+        "errorCode": "",
+        "errorMessage": ""
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-26T10:30:01Z",
+      "data": {
+        "orderReference": "ORD-CC-90001",
+        "orderStatus": "COMPLETED",
+        "fulfilmentStatus": "COMPLETE",
+        "scheduledActivationDate": "2026-12-01",
+        "allocatedSimSerialNumber": "",
+        "orderErrorCode": "",
+        "orderErrorMessage": "",
+        "billingProvisioningStatus": "COMPLETE",
+        "billingAccountId": "BA-20001",
+        "billingErrorCode": "",
+        "billingErrorMessage": ""
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CCARE",
+      "timestamp": "2026-11-26T10:30:02Z",
+      "data": {
+        "orderReference": "ORD-CC-90001",
+        "orderStatus": "COMPLETED",
+        "fulfilmentStatus": "COMPLETE",
+        "scheduledActivationDate": "2026-12-01",
+        "billingProvisioningStatus": "COMPLETE",
+        "orderErrorCode": "",
+        "orderErrorMessage": ""
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "CMOB",
+      "timestamp": "2026-11-26T10:30:02Z",
+      "data": {
+        "orderReference": "ORD-CC-90001",
+        "orderStatus": "COMPLETED",
+        "fulfilmentStatus": "COMPLETE",
+        "scheduledActivationDate": "2026-12-01",
+        "billingProvisioningStatus": "COMPLETE",
+        "orderErrorCode": "",
+        "orderErrorMessage": ""
+      }
+    }
+  ]
+}

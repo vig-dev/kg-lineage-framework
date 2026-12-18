@@ -1,4 +1,4 @@
-"""Turn captured POST /graph/build responses into dissertation-ready results."""
+"""Turn captured POST /graph/build responses into a local performance report."""
 from __future__ import annotations
 
 import argparse
@@ -11,8 +11,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
-INPUT = ROOT / "backend" / "tests" / "test results 6 INT.json"
-OUTPUT_DIR = ROOT / "docs" / "evaluation"
+OUTPUT_DIR = ROOT / "data" / "evaluation"
 REQUIRED_FIELDS = (
     "node_count", "edge_count", "build_time_ms", "global_graph_build_ms",
     "interface_graph_build_ms", "interface_graph_count", "runtime_value_count",
@@ -151,8 +150,8 @@ def write_report(rows: list[dict], output_stem: str, input_path: Path) -> Path:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create a graph-build report from concatenated endpoint JSON responses")
-    parser.add_argument("--input", type=Path, default=INPUT, help="Captured /graph/build response file")
+    parser = argparse.ArgumentParser(description="Create a graph-build report from captured endpoint JSON responses")
+    parser.add_argument("--input", type=Path, required=True, help="Captured /graph/build response file")
     arguments = parser.parse_args()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = read_concatenated_json(arguments.input)

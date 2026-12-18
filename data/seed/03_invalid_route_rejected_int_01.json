@@ -1,0 +1,40 @@
+{
+  "interface_id": "INT_01",
+  "correlation_id": "PRESENTATION-WRONG-ROUTE-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CCARE",
+      "timestamp": "2026-11-22T10:10:00Z",
+      "data": {
+        "customerId": "CUST-10042",
+        "msisdn": "+919876543210",
+        "billingAccountId": "BA-7782",
+        "customerCategory": "VIP"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-22T10:10:01Z",
+      "data": {
+        "customerId": "CUST-10042",
+        "msisdn": "+919876543210",
+        "billingAccountId": "BA-7782",
+        "customerCategory": "PREMIUM"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-11-22T10:10:02Z",
+      "data": {
+        "customerId": "CUST-10042",
+        "msisdn": "+919876543210",
+        "billingAccountId": "BA-7782",
+        "orderReference": "ORD-10042"
+      }
+    }
+  ]
+}

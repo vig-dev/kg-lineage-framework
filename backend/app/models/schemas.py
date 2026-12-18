@@ -155,7 +155,8 @@ class HotspotResult(BaseModel):
 
 class LineageResult(BaseModel):
     field_id: str
-    path: list[str]  # origin-first order
+    path: list[str]  # first stable origin-first branch; retained for compatibility
+    paths: list[list[str]] = []  # every origin-first upstream branch
 
 
 class ImpactResult(BaseModel):

@@ -1,0 +1,37 @@
+{
+  "interface_id": "INT_08",
+  "correlation_id": "PRESENTATION-WRONG-ROUTE-INT08-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "PROVISIONING",
+      "timestamp": "2026-11-22T10:20:00Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationReference": "ACT-550018"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-22T10:20:01Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationReference": "ACT-550018"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "ORDERMGMT",
+      "timestamp": "2026-11-22T10:20:02Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationReference": "ACT-550018"
+      }
+    }
+  ]
+}

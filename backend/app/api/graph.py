@@ -9,7 +9,7 @@ from app.db.connection import get_connection
 from app.graph.builder import build_graph as build_networkx_graph
 from app.graph.engines import (
     batch_impact, dependency_hotspots, hotspot_neighborhood, impact,
-    interface_mismatches, lineage, root_cause,
+    interface_mismatches, lineage_paths, root_cause,
 )
 from app.models.schemas import (
     GraphBuildResult, HotspotResult, ImpactBatchRequest, ImpactBatchResult, ImpactResult,
@@ -127,7 +127,7 @@ def get_dependency_hotspots(
     )
 
 
-@router.get("/lineage/{field_id}", response_model=LineageResult, summary="Trace upstream lineage in one interface")
+@router.get("/lineage/{field_id}", response_model=LineageResult, summary="Trace all upstream lineage branches in one interface")
 def get_lineage(
     field_id: str = Path(..., examples={"billing_segment": {"summary": "INT_01 billing segment", "value": "BILLING.billingSegment"}}),
     interface_id: str = Query(..., examples={"int_01": {"summary": "Customer profile interface", "value": "INT_01"}}),
@@ -136,7 +136,12 @@ def get_lineage(
     graph = _require_interface_graph(interface_id)
     _require_field(graph, field_id)
     try:
-        return LineageResult(field_id=field_id, path=lineage(graph, field_id, direction))
+        paths = lineage_paths(graph, field_id, direction)
+        return LineageResult(
+            field_id=field_id,
+            path=paths[0] if paths else [],
+            paths=paths,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

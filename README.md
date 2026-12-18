@@ -1,151 +1,140 @@
-# Knowledge Graph-Based Framework for Lineage, Impact Analysis and Root Cause Identification
+# Legacy ESB Knowledge Graph Explorer
 
-BITS Pilani WILP MTech Dissertation project. The implementation demonstrates how
-legacy telecom ESB artefacts can be represented as a knowledge graph and queried for
-data lineage, impact analysis, and root-cause analysis (RCA).
+A working prototype for turning legacy integration artefacts into a queryable knowledge graph.
 
-Current status: **backend MVP implemented.** It includes metadata ingestion,
-knowledge-graph construction, lineage, impact analysis, and expected-versus-actual RCA
-for a small telecom + ESB demonstration dataset.
+Enterprise integration teams often have mapping workbooks, interface documents, routing rules, and runtime payload logs, but no single way to answer questions such as: *Which fields feed this value? What breaks if this field changes? Where did a runtime value first diverge from the documented design?*
 
-## Structure
+This project ingests those artefacts, builds an in-memory knowledge graph, and exposes lineage, impact analysis, root-cause analysis (RCA), hotspot discovery, and interactive visualisations for a telecom-style ESB landscape.
 
+## What it does
+
+- Imports multi-sheet legacy ESB mapping workbooks (`.xlsx`), including request, response, transformation, and routing-rule metadata.
+- Models systems, interfaces, fields, transformations, business rules, routing rules, and runtime observations as graph entities.
+- Traces **upstream lineage** for a selected field.
+- Finds **downstream impact**, including fan-out and batch impact analysis.
+- Performs **expected-versus-actual RCA** from correlated source/ESB/target JSON payloads.
+- Ranks dependency hotspots by documented upstream/downstream reach.
+- Provides two React Flow visualisations:
+  - an integration-topology and field-analysis workspace;
+  - a separate complete-KG Explorer for inspecting typed graph entities and relationships.
+
+## Highlights
+
+- **Legacy-first ingestion:** Mapping workbooks are the input, not hand-authored graph records.
+- **Scoped and enterprise graph views:** Analyse one interface without losing the ability to inspect the combined landscape.
+- **Explainable RCA:** The prototype compares a derived expectation with observed payload values and returns the first divergence plus its related transformation/rule context.
+- **Multi-system flows:** Demonstrates linear, fan-out, fan-in, and dual-role application scenarios.
+- **Interactive graph UX:** Custom node types, directed edges, zoom, pan, mini-maps, search, direction filters, and progressive disclosure.
+- **Reusable demo data:** The repository includes a versioned telecom catalogue with 21 systems, 30 interfaces, mapping workbooks, and sample runtime traces.
+
+## Architecture
+
+![System architecture](docs/system_architecture.png)
+
+SQLite is the persistent source of truth. NetworkX graphs are rebuilt in backend memory after metadata changes, keeping graph queries fast while the underlying artefacts remain durable.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| API and ingestion | Python, FastAPI, Pydantic, OpenPyXL |
+| Graph processing | NetworkX |
+| Persistent metadata | SQLite |
+| Main UI | React, Vite, React Flow |
+| Complete KG Explorer | Separate React + React Flow application |
+| Packaging | Docker Compose |
+| Tests | Pytest |
+
+## Run it with Docker
+
+Prerequisite: Docker Desktop must be running.
+
+```bash
+docker compose up --build
 ```
-backend/    FastAPI service: metadata ingestion, graph construction, analysis engines
-frontend/   React + React Flow visualization
-kg-explorer/ Separate React + React Flow complete-KG explorer
-data/       Versioned telecom seed data and future synthetic evaluation datasets
-docs/       System design and project checklist
-```
 
-## Demonstration: Docker only
-
-Prerequisite: install and start Docker Desktop. You do not need a local Python virtual
-environment, Node.js installation, or separate backend/frontend commands.
-
-From the repository root, run this single command:
+If your installation uses the legacy Compose command, use:
 
 ```bash
 docker-compose up --build
 ```
 
-Keep that terminal open while demonstrating. Docker starts the services:
+Open:
 
-- Frontend: `http://localhost:5173`
-- Complete KG explorer: `http://localhost:5174`
-- Backend health check: `http://localhost:8000/health`
-- Interactive API demonstration: `http://localhost:8000/docs`
+| Service | URL |
+|---|---|
+| Integration topology and analysis workspace | http://localhost:5173 |
+| Complete KG Explorer | http://localhost:5174 |
+| FastAPI Swagger UI | http://localhost:8000/docs |
+| Health endpoint | http://localhost:8000/health |
 
-## Stop the demonstration safely
-
-First, stop the live logs and services with `Ctrl+C` in the terminal running Compose.
-Then remove the stopped containers and network:
+Stop the stack with `Ctrl+C`, then run:
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
-This preserves `backend/data/metadata.db`, so the loaded demonstration data remains
-available for the next run. Do **not** use `docker-compose down -v` unless you
-intentionally want to delete Docker-managed volumes. To reset this project's demo data,
-stop Docker first and delete `backend/data/metadata.db` manually.
+The SQLite database at `backend/data/metadata.db` is preserved between runs. Delete that file only when you intentionally want a clean demo database.
 
-## API demonstration flow
+## Quick demo flow
 
-The versioned telecom artefact is [data/seed/telecom_esb.json](data/seed/telecom_esb.json).
-It models two legacy ESB interfaces:
+On a clean database, use Swagger UI to load the system/interface catalogue from [telecom_esb.json](data/seed/telecom_esb.json), then:
 
-- `INT_01`: `CCARE -> ESB -> BILLING`
-- `INT_02`: `[CCARE, CMOB] -> ESB -> [ORDERMGMT, BILLING]`
+1. Import [INT_01_Legacy_ESB_Mapping_Sheets.xlsx](data/legacy_artifacts/mapping_sheets/INT_01_Legacy_ESB_Mapping_Sheets.xlsx).
+2. Import [INT_02_Legacy_ESB_Mapping_Sheets.xlsx](data/legacy_artifacts/mapping_sheets/INT_02_Legacy_ESB_Mapping_Sheets.xlsx).
+3. Build the graph with `POST /graph/build`.
+4. Open the main UI and select an interface from the topology.
+5. Try one of the following:
+   - lineage from `BILLING.billingSegment` in `INT_01`;
+   - impact from `CCARE.customerCategory` in `INT_01`;
+   - fan-out impact from `ESB.orderReference` in `INT_02`;
+   - RCA using [int_01_payload_trace.json](data/seed/int_01_payload_trace.json).
 
-## Swagger UI demonstration script
+For the RCA example, the documented rule expects `VIP -> PREMIUM`, while the ESB trace contains `STANDARD`. The engine surfaces the divergence and links it back to the relevant transformation and rule.
 
-Open `http://localhost:8000/docs`. For the system and interface endpoints, select
-**Try it out**, paste the matching JSON array from the seed file, then select
-**Execute**. Use this sequence:
+## Core API surface
 
-1. `GET /health` — expect `{"status": "ok"}`.
-2. `POST /metadata/systems` — load `systems` from the seed. On a new database, expect `inserted: 5`.
-3. `POST /metadata/interfaces` — load `interfaces`. Explain that `INT_01` is a linear interface and `INT_02` has two sources and two targets.
-4. `POST /metadata/import-legacy-workbook/INT_01` — upload `INT_01_Legacy_ESB_Mapping_Sheets.xlsx` from `data/legacy_artifacts/mapping_sheets/`.
-5. `POST /metadata/import-legacy-workbook/INT_02` — upload `INT_02_Legacy_ESB_Mapping_Sheets.xlsx` from the same folder.
-6. `POST /metadata/import-payload-trace` — upload `int_01_payload_trace.json` from `data/seed/` using the `trace_file` form field.
-7. `POST /graph/build` — build the graph from the imported legacy mapping artefacts and payload trace.
-8. `GET /graph/export?interface_id=INT_01` — optionally show the typed graph nodes and relationships returned to the frontend.
+| Area | Endpoints |
+|---|---|
+| Metadata | `POST /metadata/systems`, `POST /metadata/interfaces` |
+| Workbook ingestion | `POST /metadata/import-legacy-workbook/{interface_id}` |
+| Runtime trace ingestion | `POST /metadata/import-payload-trace` |
+| Graph lifecycle | `POST /graph/build`, `GET /graph/export` |
+| Lineage | `GET /lineage/{field_id}` |
+| Impact | `GET /impact/{field_id}`, `POST /impact/batch` |
+| RCA | `POST /rca`, `POST /rca/interface` |
+| Graph insights | `GET /graph/hotspots` |
 
-### Core capability checks
+Swagger examples are included for the core endpoints.
 
-1. **Data lineage** — run `GET /lineage/BILLING.billingSegment?interface_id=INT_01`.
-   Expect the upstream path `CCARE.customerCategory → ESB.customerCategory`.
+## Repository layout
 
-2. **Impact analysis** — run `GET /impact/CCARE.customerCategory?interface_id=INT_01`.
-   Expect `ESB.customerCategory` and `BILLING.billingSegment` as impacted fields.
+```text
+backend/       FastAPI service, SQLite schema, graph builder, and analysis engines
+frontend/      Main React application: topology, workbench, RCA, impact, hotspots
+kg-explorer/   Separate complete knowledge-graph explorer
+data/          Versioned telecom catalogue, mapping workbooks, and payload traces
+scripts/       Helpers for generating and evaluating demo datasets
+backend/tests/ Parser, graph-engine, and vertical-slice tests
+```
 
-3. **Multi-target impact** — run `GET /impact/ESB.orderReference?interface_id=INT_02`.
-   Expect `ORDERMGMT.orderReference` and `BILLING.orderReference`, demonstrating the `INT_02` fan-out. Response mappings in the same interface can also appear as downstream fields.
+## Development checks
 
-4. **Batch impact analysis** — run `POST /impact/batch` with:
+With Python dependencies installed:
 
-   ```json
-   {
-     "interface_id": "INT_02",
-     "direction": "request",
-     "field_ids": [
-       "CCARE.orderReference",
-       "CCARE.productOfferCode",
-       "CCARE.serviceType"
-     ]
-   }
-   ```
+```bash
+python -m pytest backend/tests -v
+```
 
-   The response combines duplicate impacts, shows which selected field caused each
-   impact in `impacted_by`, and provides `highlight.nodes` and `highlight.edges` for
-   the graph view.
+## Prototype boundaries
 
-5. **Root-cause analysis** — run `POST /rca` with:
+This is a working exploration prototype, not an ESB runtime or production observability platform.
 
-   ```json
-   {
-     "field_id": "BILLING.billingSegment",
-     "run_id": "MSG-2026-000123",
-     "interface_id": "INT_01",
-     "direction": "request"
-   }
-   ```
+- It does not execute ESB flows or arbitrary workbook expressions.
+- Expected values are derived only for direct mappings and supported simple equality rules; unsupported transformation text is reported rather than executed.
+- The graph is held in backend memory and rebuilt from SQLite after metadata changes.
+- Authentication, multi-user collaboration, and production-grade access control are intentionally outside the current scope.
 
-   Expect `divergence_at: "NormalizeCustomerCategory"` and the rule
-   `rule-normalize-category`. Explain that the expected ESB category is `PREMIUM`, but
-   its actual runtime value is `STANDARD`; RCA therefore attributes the first mismatch
-   to the normalization transformation.
+## Why this project
 
-If you upload a revised mapping workbook again, the importer replaces only the earlier
-metadata it created for that interface. This demonstrates how revised legacy artefacts
-can be safely re-imported without leaving stale mappings in the graph.
-
-## Payload-based RCA demonstration
-
-The prototype can import one JSON file containing correlated source, ESB, and target
-payload snapshots. Its `correlation_id` becomes the RCA `run_id`, so this flow does
-not require manually authored runtime-value records.
-
-1. Import `data/seed/int_01_payload_trace.json` using
-   `POST /metadata/import-payload-trace` (file form field: `trace_file`).
-2. Run `POST /graph/build`.
-3. Run `POST /rca` for `BILLING.billingSegment`, `INT_01`, and run ID
-   `MSG-2026-000123`.
-
-The importer safely derives expectations for direct mappings and simple documented
-equality rules. Unsupported rule text is reported as a warning rather than executed.
-
-## Database
-
-SQLite is created automatically at `backend/data/metadata.db` on backend startup. It
-persists between Docker runs through the `backend/data` volume. Delete it only when you
-intend to reset the demo. The live runtime database is separate from the versioned
-fixtures under `data/seed/` and `data/synthetic/`.
-
-## Design references
-
-- [System design](docs/System_Design_Document.md)
-- [Project checklist](docs/Project_Checklist.md)
-- [INT_01 knowledge-graph diagram](docs/INT_01_Knowledge_Graph.md)
+I built this to explore a practical use of knowledge graphs in integration-heavy systems: making undocumented or scattered ESB dependencies easier to inspect, query, and explain. It combines backend graph modelling, API design, data ingestion, testable analysis functions, and interactive graph visualisation in one end-to-end prototype.

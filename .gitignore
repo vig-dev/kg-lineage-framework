@@ -5,10 +5,25 @@ __pycache__/
 venv/
 *.egg-info/
 
+# Tests and coverage
+/.pytest_cache/
+backend/.tmp_pytest_*/
+backend/.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+backend/tests/test results*.json
+
 # Data
 *.db
 data/synthetic/*.json
 !data/synthetic/.gitkeep
+data/evaluation/
+
+# Local configuration
+.env
+.env.*
+!.env.example
 
 # Node
 node_modules/
@@ -18,6 +33,7 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+Thumbs.db
 
-# Docs
-docs/
+# Temporary Excel lock files
+data/legacy_artifacts/mapping_sheets/.~lock.*#

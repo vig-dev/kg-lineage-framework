@@ -11,23 +11,45 @@ def _matches_direction(attrs: dict, direction: str) -> bool:
 
 
 def lineage(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[str]:
-    """Return an origin-first upstream chain, excluding ``field_id`` itself."""
-    path: list[str] = []
-    current = field_id
-    visited: set[str] = set()
-    while True:
-        if current in visited:
-            raise ValueError("Lineage contains a request/response cycle")
-        visited.add(current)
+    """Return the first stable upstream lineage branch for compatibility.
+
+    Use :func:`lineage_paths` for the complete upstream lineage DAG. The
+    single branch remains necessary for field-specific RCA, which evaluates
+    one deterministic chain at a time.
+    """
+    paths = lineage_paths(graph, field_id, direction)
+    return paths[0] if paths else []
+
+
+def lineage_paths(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[list[str]]:
+    """Return every documented origin-to-selected-field lineage branch.
+
+    Each returned branch is origin-first and excludes ``field_id`` itself, so
+    callers can append the selected field consistently. A convergent mapping
+    therefore returns multiple branches rather than silently selecting one
+    predecessor. Cycles are rejected because they do not represent valid
+    directional lineage.
+    """
+    def expand(current: str, visiting: set[str]) -> list[list[str]]:
         upstream = sorted(
             node for node in graph.predecessors(current)
             if graph.edges[node, current].get("rel") == "FIELD_MAPS_TO_FIELD"
             and _matches_direction(graph.edges[node, current], direction)
         )
         if not upstream:
-            return list(reversed(path))
-        current = upstream[0]
-        path.append(current)
+            return [[current]]
+
+        paths: list[list[str]] = []
+        for predecessor in upstream:
+            if predecessor in visiting:
+                raise ValueError("Lineage contains a request/response cycle")
+            for prefix in expand(predecessor, visiting | {predecessor}):
+                paths.append([*prefix, current])
+        return paths
+
+    full_paths = expand(field_id, {field_id})
+    branches = {tuple(path[:-1]) for path in full_paths if len(path) > 1}
+    return [list(branch) for branch in sorted(branches)]
 
 
 def impact(graph: nx.DiGraph, field_id: str, direction: str = "all") -> list[str]:
@@ -162,7 +184,7 @@ def batch_impact(graph: nx.DiGraph, field_ids: list[str], direction: str = "all"
 
 
 def root_cause(graph: nx.DiGraph, field_id: str, run_id: str, direction: str = "all") -> dict:
-    """Find the first expected/actual mismatch on the field's lineage path."""
+    """Find the first expected/actual mismatch on one stable lineage branch."""
     path = lineage(graph, field_id, direction) + [field_id]
     path_values: list[dict] = []
     for current in path:

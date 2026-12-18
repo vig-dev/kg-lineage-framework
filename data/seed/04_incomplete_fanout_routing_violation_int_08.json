@@ -1,0 +1,45 @@
+{
+  "interface_id": "INT_08",
+  "correlation_id": "PRESENTATION-ROUTING-VIOLATION-INT08-001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "PROVISIONING",
+      "timestamp": "2026-11-22T10:30:00Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationReference": "ACT-550018",
+        "activationStatus": "PROVISIONED",
+        "activationTimestamp": "2026-11-22T10:29:55Z",
+        "productOfferCode": "POSTPAID_599"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-22T10:30:01Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationReference": "ACT-550018",
+        "activationStatus": "ACTIVE",
+        "activationTimestamp": "2026-11-22T10:29:55Z",
+        "productOfferCode": "POSTPAID_599"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "BILLING",
+      "timestamp": "2026-11-22T10:30:02Z",
+      "data": {
+        "serviceId": "SRV-884210",
+        "customerId": "CUST-10042",
+        "activationStatus": "ACTIVE",
+        "billingStartTimestamp": "2026-11-22T10:29:55Z",
+        "productOfferCode": "POSTPAID_599"
+      }
+    }
+  ]
+}

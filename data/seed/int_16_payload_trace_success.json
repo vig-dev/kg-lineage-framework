@@ -1,0 +1,55 @@
+{
+  "interface_id": "INT_16",
+  "correlation_id": "INT16-SUCCESS-0001",
+  "direction": "request",
+  "payloads": [
+    {
+      "stage": "source",
+      "system_id": "CRM",
+      "timestamp": "2026-11-26T09:30:00Z",
+      "data": {
+        "customerEventId": "EVT-2026-000316",
+        "crmCustomerId": "CRM-CUST-10042",
+        "profileChangeType": "PROFILE_UPDATED",
+        "changeOccurredAt": "2026-11-26T15:00:00+05:30",
+        "profileRevision": "7",
+        "primaryEmail": "Anita.Rao@Example.com",
+        "primaryMobile": "+919876543210",
+        "marketingConsent": "true",
+        "originatingChannel": "CRM_AGENT"
+      }
+    },
+    {
+      "stage": "esb_output",
+      "system_id": "ESB",
+      "timestamp": "2026-11-26T09:30:01Z",
+      "data": {
+        "messageReference": "EVT-2026-000316",
+        "partyIdentifier": "CRM-CUST-10042",
+        "eventCategory": "CUSTOMER_PROFILE_UPDATED",
+        "eventOccurredAtUtc": "2026-11-26T09:30:00Z",
+        "recordRevision": "7",
+        "contactEmail": "anita.rao@example.com",
+        "contactMsisdn": "+919876543210",
+        "privacyPreference": "MARKETING_ALLOWED",
+        "sourceChannel": "CRM_AGENT"
+      }
+    },
+    {
+      "stage": "target",
+      "system_id": "APIM",
+      "timestamp": "2026-11-26T09:30:02Z",
+      "data": {
+        "eventReference": "EVT-2026-000316",
+        "subjectIdentifier": "CRM-CUST-10042",
+        "notificationType": "CUSTOMER_PROFILE_UPDATED",
+        "occurredAt": "2026-11-26T09:30:00Z",
+        "versionNumber": "7",
+        "emailAddress": "anita.rao@example.com",
+        "phoneNumber": "+919876543210",
+        "consentState": "MARKETING_ALLOWED",
+        "publisherChannel": "CRM_AGENT"
+      }
+    }
+  ]
+}
