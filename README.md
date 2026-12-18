@@ -138,3 +138,7 @@ This is a working exploration prototype, not an ESB runtime or production observ
 ## Why this project
 
 I built this to explore a practical use of knowledge graphs in integration-heavy systems: making undocumented or scattered ESB dependencies easier to inspect, query, and explain. It combines backend graph modelling, API design, data ingestion, testable analysis functions, and interactive graph visualisation in one end-to-end prototype.
+
+## License
+
+Copyright © 2026 Vighnesh. All rights reserved. This repository is shared for portfolio and evaluation purposes only.
